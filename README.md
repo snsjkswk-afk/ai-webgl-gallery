@@ -83,13 +83,24 @@ three.js 已内联进 HTML 文件，**断网也能打开**。
 
 ## 04 · 环礁果冻 · 材质研究
 
+<table>
+<tr>
+<td width="50%"><img src="screenshots/atoll-jelly-1.jpg" alt="环礁果冻：水上飞机滑行出港"></td>
+<td width="50%"><img src="screenshots/atoll-jelly-2.jpg" alt="环礁果冻：水上飞机停靠栈桥"></td>
+</tr>
+<tr>
+<td align="center"><sub>水上飞机滑行出港 · TAXIING OUT</sub></td>
+<td align="center"><sub>水上飞机停靠栈桥 · DOCKED AT THE JETTY</sub></td>
+</tr>
+</table>
+
 用 **WebGPU + WGSL** 实时光线追踪风格渲染的一块明胶：次表面散射让光在胶体内部扩散，折射让背后的环礁变形，拖动时果冻会跟随晃动。
 
 - 拖动旋转、滚轮缩放、轻点果冻触发形变
-- 附带「水上飞机时刻」小场景：停靠栈桥 → 起飞倒计时
+- 附带「水上飞机时刻」小场景：停靠栈桥 → 滑行出港 → 起飞倒计时
 - 无 WebGPU 的浏览器会显示一段优雅降级说明（不会白屏）
 
-> **需要支持 WebGPU 的浏览器**：新版 Chrome / Edge / Safari，并开启硬件加速。此环境无法截图，故本页无预览图。
+> **需要支持 WebGPU 的浏览器**：新版 Chrome / Edge / Safari，并开启硬件加速。上方两张为实际运行画面。
 
 ---
 
@@ -136,7 +147,7 @@ npx serve .
 ## 说明
 
 - 所有作品为个人实验/演示性质，代码即页面，欢迎阅读、参考实现思路。
-- 截图由无头 Chrome 的 SwiftShader 软件渲染生成，真实显卡下画质与帧率更好。
+- 01–03 的预览图由无头 Chrome 的 SwiftShader 软件渲染生成，真实显卡下画质与帧率更好；04 的两张为实机运行截图。
 - 除「澄湾水岸」外均无外部依赖，可离线运行。
 
 ## License
