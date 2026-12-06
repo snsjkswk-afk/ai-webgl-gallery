@@ -125,10 +125,13 @@ npx serve .
 
 ## 在线预览
 
-仓库开启 **GitHub Pages** 后，可直接访问：
+已开启 **GitHub Pages**，直接访问（建议 Chrome / Edge）：
 
-- 导航页：`https://<你的用户名>.github.io/ai-webgl-gallery/gallery.html`
-- 单个作品：`https://<你的用户名>.github.io/ai-webgl-gallery/<文件名>`
+- 作品导航页：https://snsjkswk-afk.github.io/ai-webgl-gallery/gallery.html
+- 01 余烬环线：https://snsjkswk-afk.github.io/ai-webgl-gallery/index.html
+- 02 星湖动漫世界：https://snsjkswk-afk.github.io/ai-webgl-gallery/anime-world.html
+- 03 澄湾水岸：https://snsjkswk-afk.github.io/ai-webgl-gallery/clearwater-landscape.html
+- 04 环礁果冻：https://snsjkswk-afk.github.io/ai-webgl-gallery/%E7%8E%AF%E7%A4%81%E6%9E%9C%E5%86%BB-Atoll-Jelly.html
 
 ## 说明
 
