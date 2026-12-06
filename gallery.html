@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0c0f">
+<meta name="description" content="四个实时三维网页作品：雨夜追车、动漫星湖、滨水景观、环礁果冻材质研究。">
+<title>作品导航 · WebGL 实时场景集</title>
+<style>
+  :root{
+    color-scheme: dark;
+    --bg:#0b0c0f;
+    --panel:#131519;
+    --panel-hi:#191c21;
+    --line:rgba(255,255,255,.10);
+    --line-hi:rgba(255,255,255,.22);
+    --ink:#f2f3f5;
+    --muted:#9aa1ab;
+    --accent:#c8ff2e;
+    --sans:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
+    --display:"Arial Black","Arial",var(--sans);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--sans)}
+  body{min-height:100vh;overflow-x:hidden}
+  a{color:inherit;text-decoration:none}
+
+  /* 背景微光 */
+  .glow{position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:
+      radial-gradient(60vw 40vw at 12% -8%, rgba(200,255,46,.08), transparent 60%),
+      radial-gradient(55vw 38vw at 92% 4%, rgba(255,106,64,.09), transparent 62%),
+      radial-gradient(50vw 34vw at 50% 108%, rgba(120,140,255,.10), transparent 60%);
+  }
+  .wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:clamp(32px,5vw,76px) clamp(18px,4vw,40px) 64px}
+
+  header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px 28px;padding-bottom:clamp(22px,3vw,38px);border-bottom:1px solid var(--line)}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.32em;color:var(--muted);text-transform:uppercase}
+  .eyebrow::before{content:"";width:22px;height:2px;background:var(--accent);display:block}
+  h1{margin:14px 0 0;font:700 clamp(30px,5.2vw,54px)/1.06 var(--display);letter-spacing:.01em}
+  h1 em{font-style:normal;color:var(--accent)}
+  .lede{margin:12px 0 0;max-width:46ch;color:var(--muted);font-size:14.5px}
+  .meta{display:flex;gap:26px;flex-wrap:wrap}
+  .meta div{min-width:74px}
+  .meta b{display:block;font:700 22px/1.1 var(--display);color:var(--ink)}
+  .meta span{font-size:11px;letter-spacing:.16em;color:var(--muted);text-transform:uppercase}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:clamp(16px,2.2vw,26px);margin-top:clamp(26px,4vw,44px)}
+
+  .card{
+    position:relative;display:flex;flex-direction:column;overflow:hidden;
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    transition:transform .28s cubic-bezier(.2,.7,.3,1),border-color .28s,background .28s;
+  }
+  .card:hover,.card:focus-within{transform:translateY(-4px);border-color:var(--line-hi);background:var(--panel-hi)}
+  .card:focus-within{outline:2px solid var(--accent);outline-offset:3px}
+
+  .shot{position:relative;aspect-ratio:16/10;overflow:hidden;background:#0e1013}
+  .shot img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .7s cubic-bezier(.2,.7,.3,1),filter .4s}
+  .card:hover .shot img{transform:scale(1.045)}
+  .shot::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,12,15,0) 42%,rgba(11,12,15,.86) 100%)}
+  .shot.plain{display:flex;align-items:center;justify-content:center;
+    background:
+      radial-gradient(circle at 30% 28%, rgba(64,224,208,.55), transparent 55%),
+      radial-gradient(circle at 72% 70%, rgba(28,140,160,.6), transparent 58%),
+      linear-gradient(160deg,#cdc6ba,#a9a29a);
+  }
+  .shot.plain::after{background:linear-gradient(180deg,rgba(11,12,15,0) 40%,rgba(11,12,15,.9) 100%)}
+  .jelly{width:38%;aspect-ratio:1/1.02;border-radius:18% 18% 14% 14%/24% 24% 10% 10%;
+    background:linear-gradient(155deg,#7ff0e2,#2fa9b8 52%,#187c92);
+    box-shadow:inset 0 -14% 22% rgba(6,40,54,.55),inset 0 12% 18% rgba(255,255,255,.75),0 22px 40px rgba(0,0,0,.4);
+  }
+  .idx{position:absolute;left:16px;top:12px;z-index:2;font:700 12px/1 var(--display);letter-spacing:.1em;color:var(--ink);opacity:.72;mix-blend-mode:difference}
+  .tags{position:absolute;left:14px;bottom:12px;z-index:2;display:flex;gap:6px;flex-wrap:wrap}
+  .tags span{font-size:10.5px;letter-spacing:.1em;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(6px)}
+
+  .body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
+  .body h2{margin:0;font-size:17.5px;font-weight:600;letter-spacing:.02em}
+  .body h2 small{display:block;margin-top:5px;font:500 10.5px/1.4 var(--sans);letter-spacing:.22em;color:var(--muted);text-transform:uppercase}
+  .body p{margin:0;color:var(--muted);font-size:13.2px;line-height:1.62}
+  .go{margin-top:auto;padding-top:12px;display:flex;align-items:center;gap:8px;font-size:12.5px;letter-spacing:.12em;color:var(--ink)}
+  .go::after{content:"→";color:var(--accent);transition:transform .28s}
+  .card:hover .go::after{transform:translateX(4px)}
+  .stretch{position:absolute;inset:0;z-index:3}
+
+  footer{margin-top:clamp(32px,5vw,56px);padding-top:22px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px 26px;justify-content:space-between;color:var(--muted);font-size:12.5px}
+  footer code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;color:var(--ink);background:rgba(255,255,255,.07);padding:2px 6px;border-radius:5px}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="glow" aria-hidden="true"></div>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <span class="eyebrow">Real-time Web 3D</span>
+      <h1>作品导航<em>.</em></h1>
+      <p class="lede">四个可以直接在浏览器里跑起来的实时三维场景。全部为单文件 HTML，无需构建、无需安装依赖，双击即看。</p>
+    </div>
+    <div class="meta">
+      <div><b>04</b><span>作品</span></div>
+      <div><b>WebGL2</b><span>主渲染</span></div>
+      <div><b>100%</b><span>纯前端</span></div>
+    </div>
+  </header>
+
+  <main class="grid">
+
+    <article class="card">
+      <div class="shot">
+        <span class="idx">01</span>
+        <img src="screenshots/ember-ring.png" alt="余烬环线：雨夜赛道上的赛车尾灯" loading="lazy" width="1440" height="900">
+        <div class="tags"><span>WebGL2</span><span>自研渲染管线</span><span>驾驶操控</span></div>
+      </div>
+      <div class="body">
+        <h2>余烬环线 · 潮汐夜赛<small>Ember Ring · Tidal Night Run</small></h2>
+        <p>雨夜湾岸赛道，尾灯拖光、路面湿反射与潮汐闸门隧道。支持键盘驾驶、四挡换挡、追尾镜头与画质分级。</p>
+        <span class="go">进入场景</span>
+      </div>
+      <a class="stretch" href="index.html" aria-label="进入余烬环线"></a>
+    </article>
+
+    <article class="card">
+      <div class="shot">
+        <span class="idx">02</span>
+        <img src="screenshots/anime-world.png" alt="星湖动漫世界：极光下的木栈桥与湖面" loading="lazy" width="1440" height="900">
+        <div class="tags"><span>three.js</span><span>可漫步</span><span>动漫夜景</span></div>
+      </div>
+      <div class="body">
+        <h2>星湖 · 3D 动漫世界<small>Star Lake · Anime World</small></h2>
+        <p>银河与极光倒映在星湖上。可以沿栈桥漫步、划船出湖、放飞萤火、召唤流星，并一键拍照收藏当前画面。</p>
+        <span class="go">进入场景</span>
+      </div>
+      <a class="stretch" href="anime-world.html" aria-label="进入星湖动漫世界"></a>
+    </article>
+
+    <article class="card">
+      <div class="shot">
+        <span class="idx">03</span>
+        <img src="screenshots/clearwater-landscape.png" alt="澄湾水岸：居住庭院与滨水公园鸟瞰" loading="lazy" width="1440" height="900">
+        <div class="tags"><span>three.js r128</span><span>景观方案</span><span>节点导览</span></div>
+      </div>
+      <div class="body">
+        <h2>澄湾水岸 · 景观三维演示<small>Clearwater Shore · Landscape Study</small></h2>
+        <p>居住庭院与滨水公园的方案演示：鸟瞰、人视、俯视三视角切换，水面可产生涟漪，点击编号节点查看设计要点。</p>
+        <span class="go">进入场景</span>
+      </div>
+      <a class="stretch" href="clearwater-landscape.html" aria-label="进入澄湾水岸"></a>
+    </article>
+
+    <article class="card">
+      <div class="shot plain">
+        <span class="idx">04</span>
+        <div class="jelly" aria-hidden="true"></div>
+        <div class="tags"><span>WebGPU</span><span>WGSL</span><span>材质研究</span></div>
+      </div>
+      <div class="body">
+        <h2>环礁果冻 · 材质研究<small>Atoll Jelly · Material Studies</small></h2>
+        <p>用 WebGPU 与 WGSL 做的一块明胶：次表面散射、折射与形变。拖动旋转、滚轮缩放、轻点果冻，还能看到水上飞机时刻。</p>
+        <span class="go">进入场景</span>
+      </div>
+      <a class="stretch" href="环礁果冻-Atoll-Jelly.html" aria-label="进入环礁果冻材质研究"></a>
+    </article>
+
+  </main>
+
+  <footer>
+    <span>全部为单文件 HTML，可直接打开；<code>澄湾水岸</code> 需联网加载 three.js r128。</span>
+    <span>环礁果冻需要支持 WebGPU 的浏览器（新版 Chrome / Edge / Safari）。</span>
+  </footer>
+</div>
+</body>
+</html>

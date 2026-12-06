@@ -1,0 +1,1613 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f3eb">
+  <title>澄湾水岸 · 景观三维演示</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f6f3eb;
+      --ink: #242a24;
+      --muted: #62675d;
+      --line: #dcd7cc;
+      --accent: #c96442;
+      --serif: "Songti SC", "Noto Serif CJK SC", "SimSun", "STSong", Georgia, serif;
+      --sans: system-ui, "Microsoft YaHei", sans-serif;
+      font-family: var(--sans);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; overflow: hidden; background: var(--paper); color: var(--ink); }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    button:focus-visible, #viewport:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    .stage {
+      position: fixed; inset: 12px; isolation: isolate; overflow: hidden;
+      background: #c7d2c5; border: 1px solid #d4cfc3;
+      --pad: clamp(18px, 2.35vw, 40px);
+    }
+    #viewport, #markers, .vignette, .veil { position: absolute; inset: 0; }
+    #viewport { touch-action: none; cursor: grab; }
+    #viewport.dragging { cursor: grabbing; }
+    #viewport.wet { cursor: crosshair; }
+    #viewport canvas { display: block; width: 100%; height: 100%; }
+    .vignette {
+      pointer-events: none;
+      background: radial-gradient(ellipse at 50% 45%, transparent 48%, #242b2031 100%);
+    }
+    .paper { background: var(--paper); border: 1px solid #fffcf2; box-shadow: 0 3px 16px #28312020; }
+    .title {
+      position: absolute; z-index: 2; top: var(--pad); left: var(--pad); width: clamp(258px, 22vw, 334px);
+      padding: 22px 24px 20px; border-top: 3px solid var(--accent);
+    }
+    .eyebrow { margin: 0; color: var(--muted); font-size: 11px; font-weight: 650; letter-spacing: .23em; }
+    h1 { margin: 7px 0 12px; font: 700 clamp(35px, 3.35vw, 55px)/1.12 var(--serif); letter-spacing: .045em; }
+    .subtitle { margin: 0; padding-top: 11px; border-top: 1px solid var(--line); font-size: 12px; letter-spacing: .105em; }
+    .compass {
+      position: absolute; z-index: 2; top: var(--pad); right: var(--pad); width: 58px; height: 58px;
+      border-radius: 50%; display: grid; place-items: center; font: 700 11px/1 Georgia, serif;
+    }
+    .compass::before { content: ''; position: absolute; inset: 5px; border: 1px solid var(--line); border-radius: 50%; }
+    .dial { position: relative; width: 42px; height: 42px; display: grid; justify-items: center; place-content: start center; gap: 3px; }
+    .needle { width: 10px; height: 22px; background: linear-gradient(var(--accent) 53%, #6f7569 53%); clip-path: polygon(50% 0, 100% 57%, 50% 100%, 0 57%); }
+    .guide, .views { position: absolute; z-index: 2; bottom: var(--pad); }
+    .guide { left: var(--pad); padding: 11px 15px; display: flex; align-items: center; gap: 11px; }
+    .guide p { margin: 0; font-size: 11px; line-height: 1.6; letter-spacing: .055em; }
+    .guide p + p { color: var(--muted); }
+    .mouse { display: block; width: 15px; height: 22px; border: 1px solid #686e61; border-radius: 8px; position: relative; }
+    .mouse::after { content: ''; position: absolute; left: 6px; top: 4px; width: 1px; height: 5px; background: var(--accent); }
+    .touch-hint { display: none; }
+    .views { right: var(--pad); display: flex; gap: 3px; padding: 4px; border-radius: 4px; }
+    .views button {
+      display: flex; align-items: center; justify-content: center; gap: 9px; min-width: 83px; min-height: 40px;
+      padding: 7px 10px; border: 1px solid transparent; border-radius: 2px; background: transparent; font-size: 12px; font-weight: 650;
+    }
+    .views button:hover { background: #eae6db; }
+    .views button[aria-pressed="true"] { background: var(--accent); color: #211f1b; }
+    kbd { font: 11px/16px var(--sans); min-width: 17px; height: 18px; text-align: center; border: 1px solid currentColor; border-radius: 2px; opacity: .75; }
+    #markers { z-index: 1; overflow: hidden; pointer-events: none; }
+    .pin {
+      position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 41px; height: 36px;
+      margin: -36px 0 0 -20.5px; padding: 0; border: 0; background: transparent; pointer-events: auto;
+      transform: translate3d(-100px, -100px, 0); isolation: isolate;
+    }
+    .pin::before, .dot { grid-area: 1 / 1; border-radius: 50%; }
+    .pin::before {
+      content: ''; width: 26px; height: 26px; border: 1px solid var(--accent); z-index: -1;
+      animation: pulse 2.9s ease-out infinite; animation-delay: var(--delay);
+    }
+    .pin::after { content: ''; width: 1px; height: 9px; background: var(--accent); position: absolute; top: 27px; z-index: -1; }
+    .dot {
+      width: 25px; height: 25px; display: grid; place-items: center; border: 1px solid var(--accent);
+      background: var(--paper); color: #803a25; font: 700 11px/1 var(--sans); box-shadow: 0 2px 5px #252a2450;
+    }
+    .pin[aria-expanded="true"] .dot, .pin:hover .dot { background: var(--accent); color: #211f1b; }
+    @keyframes pulse { 0% { transform: scale(.92); opacity: .95; } 80%, 100% { transform: scale(1.65); opacity: 0; } }
+    .tooltip {
+      position: absolute; top: 0; left: 0; margin-top: -40px; padding: 9px 13px;
+      white-space: nowrap; font: 700 15px/1.2 var(--serif); border-bottom: 2px solid var(--accent);
+      transform-origin: 0 0;
+    }
+    .tooltip::after {
+      content: ''; position: absolute; left: var(--arrow); top: 100%; border: 5px solid transparent;
+      border-top-color: var(--accent); transform: translateX(-50%);
+    }
+    .tooltip.below { margin-top: 0; border-top: 2px solid var(--accent); border-bottom: 1px solid #fffcf2; }
+    .tooltip.below::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: var(--accent); }
+    .veil {
+      z-index: 5; display: grid; place-items: center; background: var(--paper);
+      opacity: 1; transition: opacity .65s ease, visibility .65s; text-align: center; padding: 20px;
+    }
+    body.ready .veil { opacity: 0; visibility: hidden; pointer-events: none; }
+    .notice { max-width: 345px; }
+    .notice h2 { margin: 0 0 12px; font: 700 28px/1.2 var(--serif); }
+    .notice p { margin: 0; font-size: 13px; line-height: 1.65; color: var(--muted); }
+    .notice button { margin-top: 16px; border: 1px solid var(--accent); background: var(--paper); padding: 7px 15px; }
+    .loading-line { display: block; width: 36px; height: 2px; margin: 17px auto 0; background: var(--accent); animation: loading 1.4s ease-in-out infinite alternate; }
+    body.failed .loading-line { display: none; }
+    @keyframes loading { from { opacity: .35; transform: scaleX(.65); } to { opacity: 1; transform: scaleX(1.5); } }
+    @media (pointer: coarse) {
+      .desktop-hint, .mouse, kbd { display: none; }
+      .touch-hint { display: block; }
+      .pin { width: 44px; height: 44px; margin: -40px 0 0 -22px; }
+      .pin::after { top: 32px; }
+    }
+    @media (max-width: 690px) {
+      .stage { inset: 6px; --pad: 12px; }
+      .title { width: auto; min-width: 202px; padding: 14px 16px 13px; }
+      h1 { font-size: clamp(32px, 7.8vw, 41px); margin: 5px 0 7px; }
+      .eyebrow { font-size: 10px; }
+      .subtitle { padding-top: 6px; font-size: 11px; }
+      .compass { width: 48px; height: 48px; }
+      .dial { width: 35px; height: 35px; gap: 2px; }
+      .needle { height: 17px; width: 8px; }
+      .guide { bottom: max(calc(var(--pad) + 54px), calc(env(safe-area-inset-bottom) + 54px)); padding: 6px 9px; }
+      .guide p { font-size: 10px; }
+      .guide p + p { display: none; }
+      .views { left: var(--pad); bottom: max(var(--pad), env(safe-area-inset-bottom)); }
+      .views button { flex: 1; min-width: 0; min-height: 40px; }
+    }
+    @media (max-height: 550px) {
+      .stage { inset: 5px; --pad: 10px; }
+      .title { min-width: 160px; width: auto; padding: 8px 12px; }
+      h1 { font-size: 29px; margin: 3px 0 0; }
+      .subtitle { display: none; }
+      .guide { display: none; }
+      .views { left: auto; }
+      .views button { min-width: 58px; min-height: 34px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .pin::before { opacity: .4; }
+    }
+  </style>
+</head>
+<body>
+  <main class="stage" id="stage" aria-label="澄湾水岸三维景观">
+    <div id="viewport" tabindex="0" aria-label="三维模型" aria-describedby="desktop-guide touch-guide"></div>
+    <div class="vignette" aria-hidden="true"></div>
+    <div id="markers"><div id="landmark-label" class="paper tooltip" role="status" hidden></div></div>
+    <header class="paper title">
+      <p class="eyebrow">景观三维演示</p>
+      <h1>澄湾水岸</h1>
+      <p class="subtitle">居住庭院 · 滨水公园</p>
+    </header>
+    <div class="paper compass" role="img" aria-label="北向指针"><span class="dial" id="dial" aria-hidden="true">N<span class="needle"></span></span></div>
+    <aside class="paper guide" aria-label="操作提示">
+      <span class="mouse" aria-hidden="true"></span>
+      <div class="desktop-hint"><p id="desktop-guide">拖动旋转 · 滚轮缩放 · 右拖平移</p><p>点击景观节点或水面</p></div>
+      <div class="touch-hint"><p id="touch-guide">单指旋转 · 双指缩放和平移</p><p>轻触景观节点或水面</p></div>
+    </aside>
+    <nav class="paper views" aria-label="切换相机机位">
+      <button type="button" data-view="overview" aria-pressed="true" aria-keyshortcuts="1">鸟瞰 <kbd aria-hidden="true">1</kbd></button>
+      <button type="button" data-view="eye" aria-pressed="false" aria-keyshortcuts="2">人视 <kbd aria-hidden="true">2</kbd></button>
+      <button type="button" data-view="top" aria-pressed="false" aria-keyshortcuts="3">俯视 <kbd aria-hidden="true">3</kbd></button>
+    </nav>
+    <div class="veil" id="veil" role="status">
+      <div class="notice"><h2 id="notice-title">澄湾水岸</h2><p id="notice-message">正在生成三维景观…</p><span class="loading-line"></span><button type="button" id="retry" hidden>重新加载</button></div>
+    </div>
+    <noscript><div class="veil">请启用 JavaScript 以查看三维景观。</div></noscript>
+  </main>
+  <script>
+    'use strict';
+    const stage = document.getElementById('stage');
+    const viewport = document.getElementById('viewport');
+    const retry = document.getElementById('retry');
+    retry.addEventListener('click', () => location.reload());
+
+    function showError(title, message) {
+      document.body.classList.remove('ready');
+      document.body.classList.add('failed');
+      document.getElementById('notice-title').textContent = title;
+      document.getElementById('notice-message').textContent = message;
+      document.getElementById('veil').setAttribute('role', 'alert');
+      retry.hidden = false;
+    }
+
+    function start(T) {
+      const lite = new URLSearchParams(location.search).get('lite') === '1';
+      const motion = matchMedia('(prefers-reduced-motion: reduce)');
+      const scene = new T.Scene();
+      scene.fog = new T.Fog(0xc5d1c7, 160, 455);
+      const camera = new T.PerspectiveCamera(38, 1, .12, 730);
+      let renderer;
+      try {
+        renderer = new T.WebGLRenderer({ antialias: !lite, powerPreference: lite ? 'low-power' : 'high-performance' });
+      } catch (error) {
+        showError('无法开启三维渲染', '当前浏览器无法初始化 WebGL。可启用图形加速后重试。');
+        return;
+      }
+      renderer.outputEncoding = T.sRGBEncoding;
+      renderer.toneMapping = T.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = .89;
+      renderer.shadowMap.enabled = !lite;
+      renderer.shadowMap.type = T.PCFSoftShadowMap;
+      renderer.shadowMap.autoUpdate = false;
+      renderer.domElement.setAttribute('aria-hidden', 'true');
+      renderer.domElement.addEventListener('webglcontextlost', event => {
+        event.preventDefault();
+        showError('三维画面已暂停', '图形上下文已中断。请重新加载页面。');
+      });
+      viewport.append(renderer.domElement);
+
+      const TAU = Math.PI * 2;
+      const HALF = 64;
+      const GROUND = 1.45;
+      const ACCENT = 0xc96442;
+      const clamp = T.MathUtils.clamp;
+      const lerp = T.MathUtils.lerp;
+      const vec = (x, y, z) => new T.Vector3(x, y, z);
+      const color = value => new T.Color(value).convertSRGBToLinear();
+      const seeded = seed => () => {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 4294967296;
+      };
+      const random = seeded(139429);
+      const range = (min, max) => lerp(min, max, random());
+      const choose = values => values[Math.floor(random() * values.length)];
+      const maxAnisotropy = Math.min(lite ? 2 : 8, renderer.capabilities.getMaxAnisotropy());
+
+      function painted(width, height, draw) {
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        draw(canvas.getContext('2d'), width, height);
+        const texture = new T.CanvasTexture(canvas);
+        texture.encoding = T.sRGBEncoding;
+        texture.anisotropy = maxAnisotropy;
+        return texture;
+      }
+
+      function surface(kind) {
+        const rng = seeded(kind.length * 2491);
+        const texture = painted(256, 256, (ctx, width, height) => {
+          const base = { grass: '#6e8246', stone: '#bfb09a', pavers: '#c8bfab', roof: '#704b3e', deck: '#af8761', tiles: '#66b3a9', play: '#b39171' }[kind];
+          ctx.fillStyle = base;
+          ctx.fillRect(0, 0, width, height);
+          if (kind === 'grass') {
+            for (let i = 0; i < 1700; i++) {
+              ctx.fillStyle = i % 3 === 0 ? '#c6ca7730' : '#364f2922';
+              ctx.fillRect(rng() * width, rng() * height, 1 + rng() * 5, 1 + rng() * 2);
+            }
+            for (let i = 0; i < 42; i++) {
+              const x = rng() * width, y = rng() * height, r = 6 + rng() * 22;
+              const gradient = ctx.createRadialGradient(x, y, 0, x, y, r);
+              gradient.addColorStop(0, i % 2 ? '#aeb56148' : '#53673c41');
+              gradient.addColorStop(1, '#70864b00');
+              ctx.fillStyle = gradient;
+              ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+            }
+            return;
+          }
+          const row = { stone: 64, pavers: 32, roof: 16, deck: 42.67, tiles: 32 }[kind];
+          const col = { stone: 128, pavers: 64, roof: 32, deck: 256, tiles: 32 }[kind];
+          if (row) {
+            for (let y = 0; y < height; y += row) {
+              const offset = kind === 'tiles' || kind === 'deck' ? 0 : Math.round(y / row) % 2 * col / 2;
+              for (let x = -offset; x < width; x += col) {
+                ctx.fillStyle = rng() > .5 ? `rgba(255,248,222,${rng() * .10})` : `rgba(34,39,30,${rng() * .085})`;
+                ctx.fillRect(x, y, col, row);
+                ctx.strokeStyle = kind === 'tiles' ? '#e4f1db7c' : '#49453839';
+                ctx.lineWidth = kind === 'roof' ? 2 : 1.35;
+                ctx.strokeRect(x + .5, y + .5, col, row);
+              }
+            }
+          }
+          for (let i = 0; i < 2000; i++) {
+            ctx.fillStyle = i % 2 ? '#292a2517' : '#fff9e725';
+            ctx.fillRect(rng() * width, rng() * height, 1 + rng() * (kind === 'deck' ? 12 : 2), 1);
+          }
+        });
+        texture.wrapS = texture.wrapT = T.RepeatWrapping;
+        return texture;
+      }
+
+      const material = (value, options = {}) => new T.MeshStandardMaterial({ color: color(value), roughness: .85, envMapIntensity: .39, ...options });
+      const textured = (kind, opts = {}) => material(0xffffff, { map: surface(kind), ...opts });
+      const mats = {
+        grass: textured('grass'), stone: textured('stone'), pavers: textured('pavers'), roof: textured('roof'),
+        wood: textured('deck'), tile: textured('tiles'), play: textured('play'),
+        cream: material(0xede2cc), plaster: material(0xdad0b9), charcoal: material(0x363d38),
+        metal: material(0x4c5750, { roughness: .38, metalness: .35 }), trim: material(0x9d9b87),
+        glass: material(0x5e888b, { roughness: .27, metalness: .32, envMapIntensity: .62 }),
+        bronze: material(0x77624b, { roughness: .32, metalness: .63 }),
+        terra: material(0xb66c48), amber: material(0xe1b779), poolEdge: material(0xe1ddc5),
+        trunk: material(0xffffff), foliage: material(0xffffff, { side: T.DoubleSide }),
+        white: material(0xf4ead2), foam: new T.MeshBasicMaterial({ color: color(0xe7f2dd), transparent: true, opacity: .6, depthWrite: false }),
+        light: material(0xf6eaca, { emissive: color(0xffe4b0), emissiveIntensity: .34 })
+      };
+
+      function mesh(geometry, mat, x = 0, y = 0, z = 0, cast = false, parent = scene) {
+        const obj = new T.Mesh(geometry, mat);
+        obj.position.set(x, y, z);
+        obj.castShadow = cast && !lite;
+        obj.receiveShadow = !lite;
+        parent.add(obj);
+        return obj;
+      }
+      const unitBox = new T.BoxGeometry(1, 1, 1);
+      const unitSphere = new T.SphereGeometry(1, 10, 7);
+      const unitTube = new T.CylinderGeometry(1, 1, 1, 8);
+      const foliageBlob = new T.IcosahedronGeometry(1, 1);
+      const occluders = [];
+
+      function box(x, y, z, width, height, depth, mat, cast = false, parent = scene) {
+        const obj = mesh(unitBox, mat, x, y, z, cast, parent);
+        obj.scale.set(width, height, depth);
+        return obj;
+      }
+
+      const batches = new Map();
+      const stamp = new T.Object3D();
+      const up = vec(0, 1, 0);
+      function instance(geometry, mat, x, y, z, sx, sy, sz, { yaw = 0, quat, tint, cast = false } = {}) {
+        const key = `${geometry.id}/${mat.id}/${cast}`;
+        if (!batches.has(key)) batches.set(key, { geometry, mat, cast, transforms: [] });
+        stamp.position.set(x, y, z);
+        stamp.scale.set(sx, sy, sz);
+        if (quat) stamp.quaternion.copy(quat);
+        else stamp.rotation.set(0, yaw, 0);
+        stamp.updateMatrix();
+        batches.get(key).transforms.push({ matrix: stamp.matrix.clone(), tint });
+      }
+
+      function finishInstances() {
+        for (const { geometry, mat, cast, transforms } of batches.values()) {
+          const group = new T.InstancedMesh(geometry, mat, transforms.length);
+          group.frustumCulled = false;
+          group.castShadow = cast && !lite;
+          group.receiveShadow = !lite;
+          transforms.forEach(({ matrix, tint }, index) => {
+            group.setMatrixAt(index, matrix);
+            if (tint !== undefined) group.setColorAt(index, color(tint));
+          });
+          scene.add(group);
+        }
+        batches.clear();
+      }
+
+      function bar(a, b, radius, mat, { tint, cast = false, parent } = {}) {
+        const delta = b.clone().sub(a);
+        const mid = a.clone().lerp(b, .5);
+        const length = delta.length();
+        const rotation = new T.Quaternion().setFromUnitVectors(up, delta.normalize());
+        if (parent) {
+          const obj = mesh(unitTube, mat, mid.x, mid.y, mid.z, cast, parent);
+          obj.scale.set(radius, length, radius);
+          obj.quaternion.copy(rotation);
+          return obj;
+        }
+        instance(unitTube, mat, mid.x, mid.y, mid.z, radius, length, radius, { quat: rotation, tint, cast });
+      }
+
+      function polygon(points, y, mat, tile = 4, holes = []) {
+        const trace = (path, list) => {
+          list.forEach(([x, z], index) => index ? path.lineTo(x, -z) : path.moveTo(x, -z));
+          path.closePath();
+        };
+        const shape = new T.Shape();
+        trace(shape, points);
+        shape.holes = holes.map(hole => {
+          const path = new T.Path();
+          trace(path, hole);
+          return path;
+        });
+        const geometry = new T.ShapeGeometry(shape);
+        geometry.rotateX(-Math.PI / 2);
+        const position = geometry.attributes.position;
+        const uv = geometry.attributes.uv;
+        for (let i = 0; i < uv.count; i++) uv.setXY(i, position.getX(i) / tile, position.getZ(i) / tile);
+        return mesh(geometry, mat, 0, y, 0);
+      }
+      const rect = (x1, z1, x2, z2) => [[x1,z1], [x2,z1], [x2,z2], [x1,z2]];
+      const circle = (x, z, radius, count = 36) => Array.from({ length: count }, (_, i) => [x + Math.cos(i * TAU / count) * radius, z + Math.sin(i * TAU / count) * radius]);
+
+      function path(points, width, y, mat = mats.pavers, tile = 4) {
+        const left = [], right = [];
+        points.forEach(([x, z], i) => {
+          const before = points[Math.max(0, i - 1)], after = points[Math.min(points.length - 1, i + 1)];
+          const dx = after[0] - before[0], dz = after[1] - before[1];
+          const scale = width / (2 * Math.hypot(dx, dz));
+          left.push([x - dz * scale, z + dx * scale]);
+          right.push([x + dz * scale, z - dx * scale]);
+        });
+        return polygon(left.concat(right.reverse()), y, mat, tile);
+      }
+
+      // The panorama and both ridgelines are painted once and used for the static environment capture.
+      const skyMap = painted(1024, 512, (ctx, w, h) => {
+        const sky = ctx.createLinearGradient(0, 0, 0, h);
+        sky.addColorStop(0, '#6c9daa');
+        sky.addColorStop(.34, '#a7c7ce');
+        sky.addColorStop(.5, '#e4e5d1');
+        sky.addColorStop(.68, '#c9d1bc');
+        sky.addColorStop(1, '#acb49d');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, w, h);
+        const rng = seeded(3302);
+        for (let cloud = 0; cloud < 21; cloud++) {
+          const cx = rng() * w, cy = 77 + rng() * 157, breadth = 18 + rng() * 54;
+          for (let p = 0; p < 21; p++) {
+            const x = cx + (rng() - .5) * breadth * 1.9, y = cy + (rng() - .5) * 15, r = 5 + rng() * 19;
+            for (const dx of [-w, 0, w]) {
+              ctx.save();
+              ctx.translate(x + dx, y);
+              ctx.scale(1.65, .52);
+              const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+              glow.addColorStop(0, '#fcf8e44a');
+              glow.addColorStop(1, '#fcf8e400');
+              ctx.fillStyle = glow;
+              ctx.fillRect(-r, -r, r * 2, r * 2);
+              ctx.restore();
+            }
+          }
+        }
+      });
+      const sky = mesh(new T.SphereGeometry(550, 36, 20), new T.MeshBasicMaterial({ map: skyMap, side: T.BackSide, fog: false, toneMapped: false }));
+      sky.receiveShadow = false;
+      for (let layer = 0; layer < 2; layer++) {
+        const ridges = painted(1024, 128, (ctx, w, h) => {
+          const phase = layer * 1.3;
+          const gradient = ctx.createLinearGradient(0, 11, 0, h);
+          gradient.addColorStop(0, layer ? '#9aaea7' : '#b3c5bd');
+          gradient.addColorStop(.78, layer ? '#bdccc0' : '#cbd6c9');
+          gradient.addColorStop(1, '#c3d0c100');
+          ctx.fillStyle = gradient;
+          ctx.beginPath();
+          ctx.moveTo(0, h);
+          for (let i = 0; i <= w; i += 4) {
+            const a = i * TAU / w;
+            const y = 70 - 23 * Math.sin(a * 4 + phase) - 13 * Math.sin(a * 9 - phase) - 7 * Math.sin(a * 17) - 4 * Math.sin(a * 43);
+            ctx.lineTo(i, y);
+          }
+          ctx.lineTo(w, h);
+          ctx.fill();
+        });
+        const radius = layer ? 272 : 375;
+        mesh(new T.CylinderGeometry(radius, radius, layer ? 37 : 60, 80, 1, true),
+          new T.MeshBasicMaterial({ map: ridges, side: T.BackSide, transparent: true, depthWrite: false, fog: false, toneMapped: false }), 0, layer ? 8 : 18, 0).renderOrder = -3 + layer;
+      }
+
+      const cubeTarget = new T.WebGLCubeRenderTarget(lite ? 64 : 128, { generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, encoding: T.LinearEncoding });
+      const cubeCamera = new T.CubeCamera(.5, 620, cubeTarget);
+      cubeCamera.position.y = 5;
+      cubeCamera.update(renderer, scene);
+      const pmrem = new T.PMREMGenerator(renderer);
+      const environment = pmrem.fromCubemap(cubeTarget.texture);
+      scene.environment = environment.texture;
+      pmrem.dispose();
+
+      scene.add(new T.HemisphereLight(0xe7f2fa, 0xa9987b, .82));
+      scene.add(new T.AmbientLight(0xffedd7, .24));
+      const sun = new T.DirectionalLight(0xffecd0, 1.77);
+      sun.position.set(-64, 101, 51);
+      sun.castShadow = !lite;
+      sun.shadow.mapSize.set(2048, 2048);
+      Object.assign(sun.shadow.camera, { left: -103, right: 103, top: 107, bottom: -99, near: 12, far: 240 });
+      sun.shadow.camera.updateProjectionMatrix();
+      sun.shadow.normalBias = .23;
+      sun.shadow.bias = -.00032;
+      sun.shadow.autoUpdate = false;
+      scene.add(sun);
+
+      const riverCenter = x => 1.1 + .09 * x + 3.7 * Math.sin(x * .044);
+      const riverHalf = x => 7.65 + 1.25 * Math.cos(x * .063);
+      const north = x => riverCenter(x) - riverHalf(x);
+      const south = x => riverCenter(x) + riverHalf(x);
+      const segment = (fn, from = -HALF, to = HALF, intervals = 64) => Array.from({ length: intervals + 1 }, (_, i) => {
+        const x = lerp(from, to, i / intervals);
+        return [x, fn(x)];
+      });
+      const ribbon = (a, b, from, to, y, mat, tile) => polygon(segment(a, from, to).concat(segment(b, from, to).reverse()), y, mat, tile);
+      const poolBounds = [26.5, 29, 50.5, 45.5];
+      const poolHole = rect(...poolBounds);
+      const southBank = segment(south);
+      const northBank = segment(north);
+      const riverY = .38;
+      const poolY = .69;
+      const fountain = { x: -5, z: 32.5, radius: 4.8, water: GROUND + .28 };
+      const waterMeshes = [];
+      const shoreWalls = [];
+
+      const siteBase = box(0, -1.05, 0, 128, 1.45, 128, material(0x9e9888), true);
+      occluders.push(siteBase);
+      const outer = material(0xb6bda9);
+      polygon(rect(-540, -540, 540, 540), -1.83, outer, 12);
+      polygon(rect(-260, -73.5, 260, -67), -1.81, material(0xa8ad9c));
+      polygon(rect(-72.5, -260, -67, 260), -1.80, material(0xabb3a0));
+      polygon(rect(-250, 67, 250, 72.3), -1.81, material(0xb7b7a2));
+      polygon(rect(-250, 66, 250, 66.75), -1.805, material(0xc6c5af));
+      polygon(rect(-250, 72.4, 250, 73.3), -1.805, material(0xc6c5af));
+      occluders.push(polygon(northBank.concat([[HALF, -HALF], [-HALF, -HALF]]), GROUND, mats.grass, 8));
+      occluders.push(polygon(southBank.concat([[HALF, HALF], [-HALF, HALF]]), GROUND, mats.grass, 8, [poolHole]));
+
+      function retaining(points, bottom, top, mat, tile = 3.4) {
+        const positions = [], uvs = [], indices = [];
+        let distance = 0;
+        points.forEach(([x, z], i) => {
+          if (i) distance += Math.hypot(x - points[i - 1][0], z - points[i - 1][1]);
+          positions.push(x, bottom, z, x, top, z);
+          uvs.push(distance / tile, bottom / tile, distance / tile, top / tile);
+          const j = i * 2;
+          if (i) indices.push(j - 2, j, j - 1, j - 1, j, j + 1);
+        });
+        const geometry = new T.BufferGeometry();
+        geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+        geometry.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
+        geometry.setIndex(indices);
+        geometry.computeVertexNormals();
+        return mesh(geometry, mat);
+      }
+      const wallStone = mats.stone.clone();
+      wallStone.side = T.DoubleSide;
+      const poolTile = mats.tile.clone();
+      poolTile.side = T.DoubleSide;
+      shoreWalls.push(retaining(southBank, -.33, GROUND, wallStone), retaining(northBank, -.33, GROUND, wallStone));
+      for (const [a, b] of [[p => north(p) - 4.2, north], [south, p => south(p) + 4.2]]) {
+        ribbon(a, b, -HALF, HALF, GROUND + .026, mats.pavers, 3.7);
+      }
+      ribbon(p => south(p) + .02, p => south(p) + .53, -HALF, HALF, GROUND + .058, mats.stone, 3.9);
+      ribbon(p => north(p) - .53, p => north(p) - .02, -HALF, HALF, GROUND + .058, mats.stone, 3.9);
+      retaining([[-64, south(-64)], [-64, 64], [64, 64], [64, south(64)]], -.34, GROUND, wallStone, 5);
+      retaining([[-64, north(-64)], [-64, -64], [64, -64], [64, north(64)]], -.34, GROUND, wallStone, 5);
+
+      // Water shares a static reflection map and a bounded pool of short-lived impulses.
+      const rippleCount = 12;
+      const ripples = Array.from({ length: rippleCount }, () => new T.Vector4(0, 0, -1000, 0));
+      const waterClock = { value: 0 };
+      const rippleClock = { value: 0 };
+      const reducedWater = { value: motion.matches ? 1 : 0 };
+      let rippleCursor = 0;
+      function makeWater(points, y, kind) {
+        const mat = new T.ShaderMaterial({
+          transparent: true, depthWrite: false, fog: true,
+          uniforms: {
+            ...T.UniformsUtils.clone(T.UniformsLib.fog),
+            uTime: waterClock, uRippleTime: rippleClock, uRipple: { value: ripples }, uReduced: reducedWater,
+            uKind: { value: kind }, uSky: { value: cubeTarget.texture },
+            uDeep: { value: color(kind === 0 ? 0x245e62 : 0x317f79) },
+            uShallow: { value: color(kind === 0 ? 0x71a199 : 0x84cbb1) }
+          },
+          vertexShader: `
+            varying vec3 vWorld;
+            #include <fog_pars_vertex>
+            void main() {
+              vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
+              vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+              gl_Position = projectionMatrix * mvPosition;
+              #include <fog_vertex>
+            }`,
+          fragmentShader: `
+            varying vec3 vWorld;
+            uniform float uTime, uRippleTime, uKind, uReduced;
+            uniform vec3 uDeep, uShallow;
+            uniform vec4 uRipple[${rippleCount}];
+            uniform samplerCube uSky;
+            #include <fog_pars_fragment>
+            void main() {
+              vec2 p = vWorld.xz;
+              float bank = 7.65 + 1.25 * cos(p.x * .063) - abs(p.y - (1.1 + .09 * p.x + 3.7 * sin(p.x * .044)));
+              float edge = 1.0 - smoothstep(.06, 3.5, bank);
+              float a = dot(p, vec2(.72, 1.29)) - uTime * 1.64;
+              float b = dot(p, vec2(-1.17, .54)) + uTime * 1.19;
+              float c = dot(p, vec2(.23, 2.2)) - uTime * .93;
+              vec2 slope = .046 * cos(a) * vec2(.72, 1.29) + .034 * cos(b) * vec2(-1.17, .54);
+              slope += .021 * cos(c) * vec2(.23, 2.2);
+              float halo = 0.0;
+              for (int i = 0; i < ${rippleCount}; i++) {
+                float age = uRippleTime - uRipple[i].z;
+                float duration = mix(3.3, .56, uReduced);
+                if (age < duration && age >= 0.0) {
+                  vec2 offset = p - uRipple[i].xy;
+                  float distanceToHit = length(offset);
+                  float delta = distanceToHit - mix(age * 3.65, .84, uReduced);
+                  float envelope = exp(-delta * delta * .89) * (1.0 - age / duration) * uRipple[i].w;
+                  slope += envelope * cos(delta * 7.9) * normalize(offset + vec2(.0001)) * .34;
+                  halo += envelope * (0.5 + 0.5 * sin(delta * 7.9));
+                }
+              }
+              vec3 normal = normalize(vec3(-slope.x, 1.0, -slope.y));
+              vec3 viewRay = normalize(cameraPosition - vWorld);
+              float fresnel = pow(1.0 - max(0.0, dot(normal, viewRay)), 3.15);
+              vec3 reflected = textureCube(uSky, reflect(-viewRay, normal)).rgb;
+              float glint = pow(max(0.0, dot(reflect(-viewRay, normal), normalize(vec3(-.46, .75, .38)))), 43.0);
+              float caustic = pow(.5 + .5 * sin(1.33 * a + .78 * sin(b + sin(c))), 9.0);
+              float shallows = uKind < .5 ? .10 + edge * .51 : .58;
+              vec3 tint = mix(uDeep, uShallow, shallows + .09 * sin(a + b));
+              vec3 result = mix(tint, reflected, .10 + .54 * fresnel);
+              result += vec3(.32, .39, .32) * (glint * .48 + caustic * .076 + halo * .27);
+              if (uKind < .5) result += vec3(.16, .20, .13) * edge * pow(.5 + .5 * sin(a * 1.81), 5.0) * .31;
+              float alpha = uKind < .5 ? .81 + .15 * fresnel : .59 + .27 * fresnel;
+              gl_FragColor = vec4(result, alpha);
+              #include <tonemapping_fragment>
+              #include <encodings_fragment>
+              #include <fog_fragment>
+            }`
+        });
+        const water = polygon(points, y, mat);
+        water.renderOrder = 2;
+        water.receiveShadow = false;
+        waterMeshes.push(water);
+        return water;
+      }
+      const waterShape = northBank.concat(southBank.slice().reverse());
+      polygon(waterShape, -.19, material(0x3d736a));
+      makeWater(waterShape, riverY, 0);
+      function rippleAt(x, z, strength) {
+        ripples[rippleCursor].set(x, z, rippleClock.value, strength);
+        rippleCursor = (rippleCursor + 1) % rippleCount;
+      }
+
+      const bridgeX = -5;
+      const bridgeStart = north(bridgeX) - 4.9;
+      const bridgeEnd = south(bridgeX) + 4.85;
+      const bridgeMid = (bridgeStart + bridgeEnd) / 2;
+      const bridgeDepth = (bridgeEnd - bridgeStart) / 2;
+      const bridgeY = z => GROUND + .17 + 2.4 * Math.pow(Math.cos(clamp((z - bridgeMid) / bridgeDepth, -1, 1) * Math.PI / 2), 1.55);
+      function bridgeGeometry() {
+        const profile = new T.Shape();
+        const n = 44;
+        for (let i = 0; i <= n; i++) {
+          const z = lerp(bridgeStart, bridgeEnd, i / n);
+          if (i === 0) profile.moveTo(-z, bridgeY(z));
+          else profile.lineTo(-z, bridgeY(z));
+        }
+        for (let i = n; i >= 0; i--) {
+          const z = lerp(bridgeStart, bridgeEnd, i / n);
+          const arc = (z - bridgeMid) / (bridgeDepth * .74);
+          profile.lineTo(-z, -.24 + 3.36 * Math.sqrt(Math.max(0, 1 - arc * arc)));
+        }
+        profile.closePath();
+        const geometry = new T.ExtrudeGeometry(profile, { depth: 5.05, bevelEnabled: false });
+        geometry.rotateY(Math.PI / 2);
+        const uv = geometry.attributes.uv;
+        for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * .27, uv.getY(i) * .27);
+        return geometry;
+      }
+      const bridgeBody = mesh(bridgeGeometry(), mats.stone, bridgeX - 2.525, 0, 0, true);
+      occluders.push(bridgeBody);
+      for (const side of [-1, 1]) {
+        const x = bridgeX + side * 2.35;
+        for (let i = 0; i <= 18; i++) {
+          const z = lerp(bridgeStart + .35, bridgeEnd - .35, i / 18);
+          const y = bridgeY(z);
+          instance(unitBox, mats.stone, x, y + .48, z, .22, .92, .24);
+          if (i === 0) continue;
+          const prev = lerp(bridgeStart + .35, bridgeEnd - .35, (i - 1) / 18);
+          bar(vec(x, bridgeY(prev) + 1, prev), vec(x, y + 1, z), .115, mats.stone);
+          bar(vec(x, bridgeY(prev) + .25, prev), vec(x, y + .25, z), .09, mats.stone);
+        }
+      }
+
+      const playX = -36, playZ = 34.5;
+      polygon(circle(fountain.x, fountain.z, 9.1, 48), GROUND + .037, mats.pavers, 4.2);
+      polygon(circle(fountain.x, fountain.z, 7.1, 48), GROUND + .05, mats.stone, 4.8);
+      path([[bridgeX, bridgeEnd - .48], [-5, 23], [-5, 40], [-5, 61], [-5, 64]], 5.7, GROUND + .032);
+      path([[bridgeX, bridgeStart], [-5, -19.5], [-5, -31], [-9, -52], [-9, -64]], 5.4, GROUND + .033);
+      path([[-59, 42], [-49, 44], [-38, 46.5], [-25, 42], [-14, 35], [-5, 32.5], [8, 35], [15, 40], [21, 46.7], [25, 49.8], [53, 49.8], [58, 44], [61, 37]], 3.1, GROUND + .033);
+      path([[-53, 49], [-42, 56], [-29, 56.5], [-14, 53], [-5, 55], [10, 56], [29, 54], [46, 53], [57, 48], [61, 37], [59, 28], [55, south(55) + 3.8]], 2.65, GROUND + .025);
+      path([[-49, south(-49) + 3.5], [-48, 15], [-43, 22], [-44, 30], [-51, 37], [-52, 44]], 2.6, GROUND + .029);
+      path([[13, south(13) + 3.8], [17, 22], [16, 29], [20, 34], [25, 38]], 2.7, GROUND + .024);
+      path([[-61, -29], [-45, -24], [-25, -23], [-7, -22], [13, -24], [33, -21.5], [57, -20], [64, -23]], 5.5, GROUND + .032);
+      path([[-59,-50], [-45,-51], [-30,-50], [-8,-52], [12,-53], [35,-53], [57,-48]], 3, GROUND + .028);
+      polygon(rect(-15, 56, 8, 64), GROUND + .043, mats.stone, 6);
+      polygon(circle(playX, playZ, 11.2, 48), GROUND + .041, mats.stone, 4.4);
+      polygon(circle(playX, playZ, 10.5, 48), GROUND + .055, mats.play, 4.6);
+      polygon(circle(playX - 3.2, playZ - 2.7, 5.6), GROUND + .061, material(0xbda56f));
+      polygon(circle(playX + 4, playZ + 1.2, 4.05), GROUND + .063, material(0xb78362));
+
+      polygon(rect(22.1, 24.8, 55.4, 49.2), GROUND + .041, mats.stone, 4.5, [poolHole]);
+      polygon(poolHole, .235, mats.tile, 3.3);
+      occluders.push(retaining([...poolHole, poolHole[0]], .23, GROUND + .055, poolTile, 3.3));
+      makeWater(poolHole, poolY, 1);
+      for (const [x, z, w, d] of [[38.5, 29, 24.6, .52], [38.5, 45.5, 24.6, .52], [26.5, 37.25, .52, 16.6], [50.5, 37.25, .52, 16.6]]) {
+        box(x, GROUND + .03, z, w, .22, d, mats.poolEdge);
+      }
+      for (let i = 0; i < 5; i++) box(27.02 + i * .52, 1.17 - i * .155, 33.15, .53, .25, 5.9, mats.tile);
+      for (const x of [33.6, 39, 44.4]) {
+        polygon(rect(x, 30, x + .14, 44.7), .242, material(0x377e83));
+        polygon(rect(x - .55, 30.8, x + .7, 31), .243, material(0x377e83));
+        polygon(rect(x - .55, 43.6, x + .7, 43.8), .243, material(0x377e83));
+      }
+      for (const z of [31.2, 35.1]) {
+        bar(vec(25.25,GROUND,z), vec(25.25,2.34,z), .055, mats.metal);
+        bar(vec(25.25,2.34,z), vec(26.7,2.34,z), .055, mats.metal);
+        bar(vec(26.7,2.34,z), vec(27.75,.72,z), .055, mats.metal);
+      }
+
+      const facadeCache = new Map();
+      function facade(floors, bays, side) {
+        const key = `${floors}/${bays}/${side}`;
+        if (facadeCache.has(key)) return facadeCache.get(key);
+        const map = painted(512, 1024, (ctx, w, h) => {
+          const rng = seeded(floors * 715 + bays * 132 + Number(side));
+          const cell = w / bays, level = h / floors;
+          ctx.fillStyle = side ? '#c6c0ac' : '#e2d7c0';
+          ctx.fillRect(0, 0, w, h);
+          for (let j = 0; j < floors; j++) {
+            const y = j * level;
+            ctx.fillStyle = '#a39b89';
+            ctx.fillRect(0, y + level * .87, w, level * .13);
+            for (let i = 0; i < bays; i++) {
+              const x = i * cell, gw = cell * .72;
+              const gx = x + (cell - gw) * .5, gy = y + level * .13;
+              ctx.fillStyle = '#a19783';
+              ctx.fillRect(gx - 3, gy - 2, gw + 6, level * .73);
+              const glazing = ctx.createLinearGradient(0, gy, 0, gy + level * .65);
+              glazing.addColorStop(0, rng() > .77 ? '#83999a' : '#596f74');
+              glazing.addColorStop(1, '#304950');
+              ctx.fillStyle = glazing;
+              ctx.fillRect(gx, gy, gw, level * .68);
+              ctx.fillStyle = rng() < .3 ? '#d0c8ae90' : '#aec3b946';
+              ctx.fillRect(gx + 4, gy + 3, gw * (.13 + rng() * .28), level * .59);
+              ctx.fillStyle = '#d9e2d438';
+              ctx.beginPath();
+              ctx.moveTo(gx + gw, gy);
+              ctx.lineTo(gx + gw * .62, gy);
+              ctx.lineTo(gx + gw * .42, gy + level * .41);
+              ctx.lineTo(gx + gw, gy + level * .27);
+              ctx.fill();
+              ctx.fillStyle = '#394647';
+              ctx.fillRect(gx + gw * .52, gy, 2.1, level * .69);
+              ctx.fillStyle = '#eee4d0';
+              ctx.fillRect(gx - 5, gy + level * .67, gw + 10, 2.8);
+            }
+          }
+          ctx.fillStyle = '#b5ab96';
+          for (let i = 1; i < bays; i++) ctx.fillRect(i * cell - .6, 0, 1.2, h);
+        });
+        const mat = material(0xffffff, { map, roughness: .82, envMapIntensity: .37 });
+        facadeCache.set(key, mat);
+        return mat;
+      }
+
+      function signMaterial(title, sub, dark = false) {
+        const map = painted(256, 128, (ctx, w, h) => {
+          ctx.fillStyle = dark ? '#354440' : '#e9e0c9';
+          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#c96442';
+          ctx.fillRect(17, 20, 3, 88);
+          ctx.fillStyle = dark ? '#f5ecd9' : '#393e36';
+          ctx.font = '700 33px "Microsoft YaHei", sans-serif';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(title, 33, 51, 209);
+          if (sub) {
+            ctx.font = '17px "Microsoft YaHei", sans-serif';
+            ctx.fillText(sub, 34, 89, 207);
+          }
+        });
+        return material(0xffffff, { map, side: T.DoubleSide });
+      }
+
+      const residences = [
+        { x: -44, z: -34, w: 14, d: 11, floors: 11 },
+        { x: -27, z: -52, w: 13.2, d: 11.2, floors: 14 },
+        { x: -4, z: -39.5, w: 15.2, d: 12.2, floors: 16 },
+        { x: 22, z: -47, w: 14.5, d: 11.5, floors: 13 },
+        { x: 43, z: -32.5, w: 14.1, d: 11.6, floors: 12 }
+      ];
+      residences.forEach(({ x, z, w, d, floors }, index) => {
+        const base = GROUND + 3.69, story = 2.37, h = story * floors;
+        const street = z + d / 2;
+        const podium = box(x, GROUND + 1.72, z, w + 2.35, 3.44, d + 1.9, mats.stone, true);
+        const front = facade(floors, 5, false), end = facade(floors, 3, true);
+        const body = box(x, base + h / 2, z, w, h, d, [end, end, mats.plaster, mats.plaster, front, front], true);
+        occluders.push(podium, body);
+        box(x, GROUND + 3.48, z, w + 2.6, .3, d + 2.13, mats.cream, true);
+        box(x, GROUND + .14, street + 1.22, 7.8, .27, 3.25, mats.stone);
+        box(x, GROUND + 1.57, street + 1.0, 5.85, 2.54, .15, mats.charcoal);
+        box(x, GROUND + 1.61, street + 1.12, 5.15, 2.37, .12, mats.glass);
+        for (let i = -2; i <= 2; i++) box(x + i * 1.02, GROUND + 1.55, street + 1.2, .08, 2.46, .13, mats.metal);
+        for (const dx of [-3.05, 3.05]) box(x + dx, GROUND + 1.53, street + 2.03, .45, 3.06, .48, mats.stone, true);
+        box(x, GROUND + 3.1, street + 1.93, 7.1, .24, 2.72, mats.charcoal, true);
+        mesh(new T.PlaneGeometry(1.3, .58), signMaterial(`${index + 1} 栋`, '住宅门厅', true), x, GROUND + 2.47, street + 1.24);
+        const joinZ = [-24, -48, -24, -25, -22][index];
+        path([[x, street + 2.2], [x, joinZ]], 3.8, GROUND + .039, mats.stone);
+        for (const side of [-1, 1]) {
+          for (const dx of [-w / 2 + .16, -.18, w / 2 - .16]) {
+            box(x + dx, base + h / 2, z + side * (d / 2 + .035), .28, h + .18, .29, mats.cream, true);
+          }
+          for (let floor = 0; floor < floors; floor++) {
+            const y = base + floor * story + .19;
+            for (const dx of [-w * .295, w * .295]) {
+              const edge = z + side * (d / 2 + .97), deck = z + side * (d / 2 + .49);
+              const wide = w * .31;
+              instance(unitBox, mats.cream, x + dx, y, deck, wide, .17, 1.02);
+              instance(unitBox, mats.metal, x + dx, y + .77, edge, wide, .067, .066);
+              instance(unitBox, mats.glass, x + dx, y + .42, edge, wide - .18, .54, .047);
+              for (const t of [-.46, 0, .46]) instance(unitBox, mats.metal, x + dx + wide * t, y + .44, edge, .069, .68, .076);
+            }
+          }
+        }
+        const roof = base + h;
+        box(x, roof + .14, z, w + .57, .34, d + .51, mats.cream, true);
+        box(x, roof + .33, z, w - .2, .15, d - .2, mats.roof);
+        for (const side of [-1, 1]) {
+          box(x, roof + .53, z + side * (d / 2 - .05), w + .28, .56, .23, mats.plaster, true);
+          box(x + side * (w / 2 - .05), roof + .53, z, .24, .56, d, mats.plaster, true);
+        }
+        box(x - 2.15, roof + 1.46, z - .62, 4.3, 2.25, 4.5, mats.stone, true);
+        box(x - 2.15, roof + 2.62, z - .62, 4.75, .29, 4.9, mats.charcoal, true);
+        for (let louver = 0; louver < 5; louver++) box(x - 2.13, roof + .97 + louver * .19, z + 1.66, 2.4, .08, .13, mats.metal);
+        mesh(new T.CylinderGeometry(1.21, 1.21, 1.21, 16), mats.metal, x + 2.8, roof + 1.22, z + .8, true);
+        mesh(new T.CylinderGeometry(.56, 1.26, .25, 16), mats.trim, x + 2.8, roof + 1.93, z + .8);
+        bar(vec(x + 2.8, roof + .54, z - 2.9), vec(x + 2.8, roof + 1.18, z + .1), .087, mats.metal);
+      });
+
+      const pavilion = { x: 20.1, z: 21.5 };
+      function pavilionRoof(x, z) {
+        const vertices = [], uv = [], indices = [];
+        const rings = [[5.1, 4.2], [4.74, 4.42], [3.69, 4.72], [2.38, 5.22], [.09, 6.65]];
+        for (let side = 0; side < 8; side++) {
+          const offset = vertices.length / 3;
+          rings.forEach(([radius, y], ring) => {
+            for (let j = 0; j < 2; j++) {
+              const a = (side + j + .5) * TAU / 8;
+              vertices.push(Math.cos(a) * radius, y, Math.sin(a) * radius);
+              uv.push(j * 1.2, ring * .43);
+            }
+            if (ring) {
+              const i = offset + ring * 2;
+              indices.push(i - 2, i, i - 1, i - 1, i, i + 1);
+            }
+          });
+        }
+        const roof = new T.BufferGeometry();
+        roof.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
+        roof.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+        roof.setIndex(indices);
+        roof.computeVertexNormals();
+        const roofMat = mats.roof.clone();
+        roofMat.side = T.DoubleSide;
+        occluders.push(mesh(roof, roofMat, x, GROUND, z, true));
+        mesh(new T.CylinderGeometry(.075, .23, .49, 8), mats.bronze, x, GROUND + 6.79, z);
+        for (let side = 0; side < 8; side++) {
+          const a = (side + .5) * TAU / 8;
+          for (let i = 1; i < rings.length; i++) {
+            const [r0, y0] = rings[i - 1], [r1, y1] = rings[i];
+            bar(vec(x + Math.cos(a) * r0, GROUND + y0 + .035, z + Math.sin(a) * r0), vec(x + Math.cos(a) * r1, GROUND + y1 + .035, z + Math.sin(a) * r1), .13, mats.charcoal);
+          }
+        }
+      }
+      {
+        const {x, z} = pavilion;
+        polygon(circle(x, z, 6.05), GROUND + .042, mats.pavers);
+        for (let i = 0; i < 3; i++) mesh(new T.CylinderGeometry(5.02 - i * .26, 5.02 - i * .26, .19, 8), mats.stone, x, GROUND + .09 + i * .18, z);
+        for (let i = 0; i < 8; i++) {
+          const a = (i + .5) * TAU / 8, b = (i + 1.5) * TAU / 8;
+          const px = x + Math.cos(a) * 4.06, pz = z + Math.sin(a) * 4.06;
+          mesh(new T.CylinderGeometry(.18, .23, 3.8, 10), mats.terra, px, GROUND + 2.36, pz, true);
+          box(px, GROUND + .59, pz, .52, .22, .52, mats.stone);
+          bar(vec(px, GROUND + 3.91, pz), vec(x + Math.cos(b) * 4.06, GROUND + 3.91, z + Math.sin(b) * 4.06), .145, mats.wood);
+        }
+        pavilionRoof(x, z);
+      }
+
+      const slideFrame = material(0x476a66);
+      const slideMat = material(0xc97e4c, { roughness: .48, side: T.DoubleSide });
+      const swings = [];
+      {
+        const x = playX - 2.5, z = playZ - 3.1;
+        for (const dx of [-1.33, 1.33]) for (const dz of [-1.3, 1.3]) {
+          bar(vec(x + dx, GROUND, z + dz), vec(x + dx, GROUND + 4.8, z + dz), .13, slideFrame, { cast: true });
+        }
+        box(x, GROUND + 2.64, z, 2.85, .22, 2.82, mats.wood, true);
+        const cap = mesh(new T.ConeGeometry(2.35, 1.24, 4), mats.terra, x, GROUND + 5.1, z, true);
+        cap.rotation.y = Math.PI * .25;
+        for (const dx of [-1.04, 1.04]) {
+          bar(vec(x + dx, GROUND + .05, z - 4.5), vec(x + dx, GROUND + 2.83, z - 1.34), .095, slideFrame);
+        }
+        for (let i = 0; i <= 9; i++) {
+          const t = i / 9;
+          box(x, GROUND + .13 + 2.59 * t, z - 4.45 + 3.1 * t, 2.1, .1, .21, mats.wood);
+        }
+        const slide = new T.CatmullRomCurve3([vec(x, GROUND + 2.68, z + 1.4), vec(x + .28, GROUND + 2.48, z + 2.6), vec(x + 1.25, GROUND + 1.02, z + 4.5), vec(x + 2.32, GROUND + .3, z + 6.2), vec(x + 3.2, GROUND + .19, z + 7.3)]);
+        const positions = [], uvs = [], indices = [];
+        for (let j = 0; j <= 32; j++) {
+          const t = j / 32, p = slide.getPoint(t), tangent = slide.getTangent(t);
+          const across = vec(tangent.z, 0, -tangent.x).normalize();
+          for (let i = 0; i < 8; i++) {
+            const s = i / 7 * 2 - 1;
+            positions.push(p.x + across.x * s * .64, p.y + Math.pow(s, 4) * .3, p.z + across.z * s * .64);
+            uvs.push(i / 7, t);
+            const k = j * 8 + i;
+            if (i && j) indices.push(k, k - 1, k - 8, k - 8, k - 1, k - 9);
+          }
+        }
+        const slideGeometry = new T.BufferGeometry();
+        slideGeometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+        slideGeometry.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
+        slideGeometry.setIndex(indices);
+        slideGeometry.computeVertexNormals();
+        mesh(slideGeometry, slideMat, 0, 0, 0, true);
+        for (const dx of [-2.8, 2.8]) for (const dz of [-1.5, 1.5]) {
+          bar(vec(playX + 5 + dx, GROUND + .04, playZ + 2.4 + dz), vec(playX + 5 + dx, GROUND + 3.74, playZ + 2.4), .117, slideFrame, { cast: true });
+        }
+        bar(vec(playX + 2.05, GROUND + 3.74, playZ + 2.4), vec(playX + 7.95, GROUND + 3.74, playZ + 2.4), .145, slideFrame, { cast: true });
+        for (const dx of [3.62, 6.32]) {
+          const pivot = new T.Group();
+          pivot.position.set(playX + dx, GROUND + 3.68, playZ + 2.4);
+          scene.add(pivot);
+          for (const a of [-.39, .39]) bar(vec(a,0,0), vec(a,-2.72,0), .027, mats.metal, { parent: pivot });
+          box(0, -2.73, 0, 1.06, .13, .43, mats.terra, false, pivot);
+          swings.push(pivot);
+        }
+      }
+
+      function bench(x, z, yaw = 0) {
+        const c = Math.cos(yaw), s = Math.sin(yaw);
+        const part = (dx, dy, dz, w, h, d, mat) => instance(unitBox, mat, x + dx * c + dz * s, GROUND + dy, z + dz * c - dx * s, w, h, d, { yaw });
+        for (const dx of [-.96, .96]) {
+          part(dx, .28, 0, .14, .56, .63, mats.charcoal);
+          part(dx, .82, -.26, .1, .58, .11, mats.charcoal);
+        }
+        for (const dz of [-.25, -.08, .09, .26]) part(0, .56, dz, 2.4, .09, .15, mats.wood);
+        for (const y of [.83, 1.04]) part(0, y, -.25, 2.4, .155, .085, mats.wood);
+      }
+      function lamp(x, z, height = 3.6) {
+        instance(unitTube, mats.stone, x, GROUND + .14, z, .22, .28, .22);
+        instance(unitTube, mats.charcoal, x, GROUND + height * .5, z, .076, height, .076);
+        instance(unitBox, mats.light, x, GROUND + height, z, .32, .29, .32);
+        instance(unitBox, mats.charcoal, x, GROUND + height + .19, z, .42, .115, .42);
+      }
+      function trash(x, z) {
+        instance(unitTube, mats.metal, x, GROUND + .46, z, .32, .91, .32);
+        instance(unitTube, mats.charcoal, x, GROUND + .91, z, .35, .12, .35);
+        instance(unitBox, mats.charcoal, x, GROUND + .72, z + .314, .31, .12, .06);
+      }
+      function board(x, z, width, h, title, description, yaw = 0) {
+        const group = new T.Group();
+        group.position.set(x, GROUND, z);
+        group.rotation.y = yaw;
+        scene.add(group);
+        for (const dx of [-width * .41, width * .41]) box(dx, .94, 0, .10, 1.88, .11, mats.charcoal, false, group);
+        box(0, 1.64, 0, width + .11, h + .11, .12, mats.charcoal, false, group);
+        mesh(new T.PlaneGeometry(width, h), signMaterial(title, description), 0, 1.64, .066, false, group);
+      }
+      function umbrella(x, z, shade) {
+        const fabric = material(shade, { side: T.DoubleSide });
+        mesh(new T.ConeGeometry(1.88, .64, 8), fabric, x, GROUND + 2.68, z, true).rotation.y = Math.PI / 8;
+        instance(unitTube, mats.wood, x, GROUND + 1.4, z, .07, 2.8, .07);
+        instance(unitTube, mats.wood, x, GROUND + .73, z, .77, .12, .77);
+        instance(unitTube, mats.stone, x, GROUND + .08, z, .42, .16, .42);
+      }
+      for (const x of [-52, -39, -24, 9, 28, 42, 55]) {
+        bench(x, south(x) + 3.65);
+        bench(x + 2, north(x + 2) - 3.6, Math.PI);
+        lamp(x + 2, south(x + 2) + 3.73);
+        lamp(x - 2, north(x - 2) - 3.72);
+      }
+      for (const [x, z] of [[-18, 47], [-1.1, 43], [-8.2, 53], [5, 59], [-53, 47], [13, 55], [54, 48], [49, 23], [-48, -22], [29, -24]]) lamp(x, z);
+      for (const [x, z] of [[-39, 44], [-12, 37], [3, 33], [48, 25.8], [55.1, 42], [6, 56], [-25, -23]]) trash(x, z);
+      for (const [x, z] of [[-43, 44], [-29, 43], [-12, 36], [4, 34], [14, 40], [33, 49], [47, 49]]) bench(x, z, Math.PI);
+      for (const x of [31.5, 39.5, 47.5]) {
+        umbrella(x, 26.65, x === 39.5 ? 0xa66f53 : 0xeae1c9);
+        for (const dx of [-1.27, 1.27]) {
+          const a = box(x + dx, GROUND + .35, 27, .68, .13, 1.57, mats.white);
+          a.rotation.y = Math.PI / 9;
+          const b = box(x + dx - .2, GROUND + .53, 26.45, .68, .14, .72, mats.wood);
+          b.rotation.set(-.43, Math.PI / 9, 0);
+        }
+      }
+      board(24, 43.5, 1.45, .67, '下沉泳池', '浅水区 ←', -.4);
+      board(-25, 37.8, 1.37, .72, '儿童乐园', '请在陪同下游玩', -.13);
+      board(10, 49.5, 2.56, 1.2, '澄湾水岸', '滨河步道 · 景观导览');
+      board(-10.6, 17.1, 1.26, .67, '映石桥', '小心台阶', .28);
+      for (let i = 0; i < 14; i++) {
+        const x = -52 + i * 2.28, z = 52.6 - Math.sin(i * .21) * 3.7;
+        instance(foliageBlob, mats.stone, x, GROUND + .07, z, range(.62, .93), .20, range(.62, .95), { yaw: range(0, 3) });
+      }
+      // Low balustrades leave the main bridge approaches and stair landings open.
+      for (const side of [-1, 1]) {
+        const edge = side === 1 ? south : north;
+        for (const [from, to] of [[-60, -37], [-26, -11], [2, 17], [35, 59]]) {
+          let prev;
+          const count = Math.ceil((to - from) / 1.54);
+          for (let i = 0; i <= count; i++) {
+            const x = lerp(from, to, i / count), z = edge(x) + side * .4;
+            instance(unitBox, mats.stone, x, GROUND + .47, z, .19, .84, .22);
+            if (prev) bar(prev, vec(x, GROUND + .94, z), .091, mats.stone);
+            prev = vec(x, GROUND + .94, z);
+          }
+        }
+      }
+
+      const entry = { x: -5, z: 60 };
+      for (const x of [-11.2, 1.2]) {
+        box(x, GROUND + 1.72, 61, .95, 3.44, 1.18, mats.stone, true);
+        box(x, GROUND + 3.43, 61, 1.05, .17, 1.27, mats.charcoal);
+      }
+      box(-5, GROUND + 3.55, 61, 13.65, .42, 1.67, mats.charcoal, true);
+      box(-5, GROUND + 3.78, 61, 13.9, .11, 1.88, mats.wood);
+      mesh(new T.PlaneGeometry(2.85, .62), signMaterial('澄湾水岸', '', true), -5, GROUND + 3.57, 61.85);
+      box(4.55, GROUND + 1.49, 60.2, 4.85, 2.98, 4.3, mats.stone, true);
+      box(4.55, GROUND + 3.06, 60.2, 5.1, .23, 4.6, mats.roof, true);
+      box(4.47, GROUND + 1.73, 62.37, 3.65, 1.5, .10, mats.glass);
+      box(2.08, GROUND + 1.73, 60.38, .13, 1.5, 2.63, mats.glass);
+      for (const x of [3.25, 4.47, 5.69]) box(x, GROUND + 1.73, 62.43, .075, 1.54, .066, mats.metal);
+      for (let i = 0; i < 5; i++) box(-5, GROUND - .17 - i * .58, 64.3 + i * .65, 11.8, .66, .67, mats.stone);
+
+      const bronze = mats.bronze.clone();
+      bronze.side = T.DoubleSide;
+      const drops = [];
+      let nextSplash = 0;
+      const impact = [fountain.x + .67, fountain.z + .21];
+      {
+        const { x, z, radius, water } = fountain;
+        mesh(new T.CylinderGeometry(radius + .26, radius + .42, .26, 48), mats.stone, x, GROUND + .12, z, true);
+        const rim = mesh(new T.TorusGeometry(radius - .04, .18, 9, 60), mats.stone, x, GROUND + .37, z);
+        rim.rotation.x = Math.PI / 2;
+        polygon(circle(x, z, radius - .19, 48), GROUND + .254, mats.tile, 2.4);
+        makeWater(circle(x, z, radius - .2, 48), water, 2);
+        for (const side of [-1, 1]) {
+          const vertices = [], indices = [];
+          for (let i = 0; i <= 32; i++) {
+            const t = i / 32;
+            const xx = -1.42 + t * 2.53 + .53 * Math.sin(Math.PI * t);
+            const yy = .31 + Math.sin(t * Math.PI * .79) * 4.25;
+            const zz = side * (.25 + 1.0 * Math.sin(t * Math.PI * .92));
+            const w = (.17 + .63 * Math.sin(Math.PI * t)) * side;
+            vertices.push(x + xx, GROUND + yy, z + zz - w, x + xx + .25 * Math.sin(t * Math.PI), GROUND + yy + .13, z + zz + w);
+            if (i) { const k = i * 2; indices.push(k - 2, k, k - 1, k - 1, k, k + 1); }
+          }
+          const sculpt = new T.BufferGeometry();
+          sculpt.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
+          sculpt.setIndex(indices);
+          sculpt.computeVertexNormals();
+          mesh(sculpt, bronze, 0, 0, 0, true);
+        }
+        const sheet = new T.PlaneGeometry(.75, 3.27, 6, 12);
+        const pos = sheet.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const fromTop = (1.635 - pos.getY(i)) / 3.27;
+          pos.setX(i, pos.getX(i) * lerp(.48, 1.24, fromTop));
+          pos.setZ(i, Math.sin(pos.getX(i) * 21 + fromTop * 4) * .05 * fromTop);
+        }
+        const falls = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide,
+          uniforms: { uTime: waterClock },
+          vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+          fragmentShader: `varying vec2 vUv; uniform float uTime;
+            void main() {
+              float threads = .5 + .5 * sin(vUv.x * 71.0 + sin(vUv.y * 29.0 + uTime * 10.0));
+              float dash = .52 + .32 * sin(vUv.y * 63.0 + uTime * 19.0 + vUv.x * 17.0);
+              float edges = smoothstep(0.0, .24, vUv.x) * smoothstep(0.0, .24, 1.0 - vUv.x);
+              gl_FragColor = vec4(.64, .83, .79, edges * (.18 + .5 * threads * dash));
+              #include <tonemapping_fragment>
+              #include <encodings_fragment>
+            }`
+        });
+        const fall = mesh(sheet, falls, impact[0], GROUND + 1.92, impact[1]);
+        fall.rotation.y = .27;
+        fall.renderOrder = 3;
+        for (let i = 0; i < (lite ? 13 : 25); i++) {
+          const bead = mesh(unitSphere, mats.foam);
+          bead.scale.set(.055, .13, .055);
+          bead.renderOrder = 4;
+          drops.push({ bead, seed: random(), x: range(-.36, .36), z: range(-.17, .19) });
+        }
+      }
+
+      const fishMap = painted(256, 128, (ctx, w, h) => {
+        ctx.fillStyle = '#f8edcf';
+        ctx.fillRect(0, 0, w, h);
+        const rng = seeded(673);
+        for (let i = 0; i < 16; i++) {
+          ctx.fillStyle = i % 4 === 0 ? '#574135' : i % 3 === 0 ? '#d57a35' : '#b74624';
+          ctx.beginPath();
+          ctx.ellipse(rng() * w, rng() * h, 9 + rng() * 21, 7 + rng() * 13, rng() * 4, 0, TAU);
+          ctx.fill();
+        }
+        ctx.strokeStyle = '#9c643844';
+        for (let y = 4; y < h; y += 9) for (let x = 4; x < w; x += 11) {
+          ctx.beginPath();
+          ctx.arc(x + (y % 2) * 5, y, 5, -.88, .88);
+          ctx.stroke();
+        }
+      });
+      const fishBody = material(0xffffff, { map: fishMap, roughness: .38 });
+      const fishFin = material(0xe2a56c, { side: T.DoubleSide });
+      const finGeom = new T.BufferGeometry();
+      finGeom.setAttribute('position', new T.Float32BufferAttribute([0,0,0, -.21,0,-.35, 0,0,-.25, .21,0,-.35], 3));
+      finGeom.setIndex([0,1,2, 0,2,3]);
+      finGeom.computeVertexNormals();
+      const koi = [];
+      for (let i = 0; i < 10; i++) {
+        const fish = new T.Group();
+        scene.add(fish);
+        const length = range(.67, 1.18);
+        const body = mesh(unitSphere, fishBody, 0, 0, .07, false, fish);
+        body.scale.set(.20 * length, .115 * length, .51 * length);
+        const tail = new T.Group();
+        tail.position.z = -.38 * length;
+        fish.add(tail);
+        mesh(finGeom, fishFin, 0, 0, 0, false, tail).scale.setScalar(length * 1.27);
+        for (const s of [-1, 1]) {
+          mesh(unitSphere, mats.charcoal, s * .124 * length, .048, .409 * length, false, fish).scale.setScalar(.029);
+          const fin = mesh(finGeom, fishFin, s * .145 * length, -.017, .19, false, fish);
+          fin.rotation.y = -s * .69;
+          fin.scale.setScalar(.67);
+        }
+        koi.push({ fish, tail, index: i, phase: range(0, TAU), speed: range(.36, .6) });
+      }
+
+      const treeGreens = [0x52733f, 0x63834b, 0x77924d, 0x829656, 0x919a59, 0x5b7947];
+      const groundShadow = new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
+      const contact = new T.MeshBasicMaterial({
+        map: painted(64, 64, (ctx, w) => {
+          const ramp = ctx.createRadialGradient(w / 2, w / 2, 2, w / 2, w / 2, w / 2);
+          ramp.addColorStop(0, '#26362465'); ramp.addColorStop(.65, '#26362426'); ramp.addColorStop(1, '#26362400');
+          ctx.fillStyle = ramp; ctx.fillRect(0, 0, w, w);
+        }), transparent: true, depthWrite: false, toneMapped: false
+      });
+
+      function deciduous(x, z, size, floor = GROUND, context = false) {
+        const top = floor + size * .64;
+        const radius = size * .34;
+        if (!context) instance(groundShadow, contact, x, floor + .073, z, radius, 1, radius * .82);
+        bar(vec(x, floor, z), vec(x + .15, top, z), size * .028, mats.trunk, { tint: 0x655a43, cast: !context });
+        const hues = context ? [0x829376, 0x95a083, 0x8d9d80] : treeGreens;
+        const count = context || lite ? 5 : 8;
+        instance(foliageBlob, mats.foliage, x, top + radius * .56, z, radius * .83, radius * .77, radius * .78, { tint: choose(hues), cast: !context });
+        for (let i = 0; i < count; i++) {
+          const a = i / count * TAU + range(-.31, .31), spread = radius * range(.37, .73);
+          const px = x + Math.cos(a) * spread, pz = z + Math.sin(a) * spread;
+          const py = top + radius * range(-.14, .46), r = radius * range(.47, .72);
+          if (!context && i % 2 === 0) bar(vec(x, top - size * .24, z), vec(px, py, pz), size * .013, mats.trunk, { tint: 0x685942 });
+          instance(foliageBlob, mats.foliage, px, py, pz, r * range(.84, 1.13), r * range(.78, 1.24), r, { tint: choose(hues), yaw: a, cast: !context });
+        }
+      }
+
+      function leafGeometry() {
+        const v = [], idx = [];
+        for (let i = 0; i <= 16; i++) {
+          const t = i / 16, x = t * 2.53, y = 1.17 * Math.sin(t * 2.7) - .82 * t * t;
+          const width = .34 * Math.sin(Math.PI * t) * (i % 2 ? .43 : 1);
+          v.push(x, y - .055, -width, x, y + .058, 0, x, y - .055, width);
+          if (i) {
+            const p = i * 3;
+            idx.push(p - 3, p, p - 2, p - 2, p, p + 1, p - 2, p + 1, p - 1, p - 1, p + 1, p + 2);
+          }
+        }
+        const geo = new T.BufferGeometry();
+        geo.setAttribute('position', new T.Float32BufferAttribute(v, 3));
+        geo.setIndex(idx);
+        geo.computeVertexNormals();
+        return geo;
+      }
+      const frond = leafGeometry();
+      function palm(x, z, tall, scale = 1) {
+        const height = tall ? 5.7 * scale : .9 * scale;
+        const trunkR = (tall ? .23 : .29) * scale;
+        const lean = tall ? .46 * scale : 0;
+        const colorSet = tall ? [0x425e36, 0x557742, 0x78964d, 0x909a56] : [0x435d36, 0x577746, 0x709055];
+        bar(vec(x,GROUND,z), vec(x + lean,GROUND + height,z), trunkR, mats.trunk, { tint: 0x8d7d58, cast: tall });
+        if (tall) for (let i = 0; i < 15; i++) {
+          const t = i / 15;
+          instance(unitTube, mats.trunk, x + lean * t, GROUND + height * t, z, trunkR * 1.08, .054, trunkR * 1.08, { tint: 0x655a46 });
+        }
+        for (let i = 0; i < (tall ? 16 : 13); i++) {
+          const angle = i * 2.39996 + range(0, .3);
+          const stretch = range(.73, 1.26) * scale * (tall ? 1 : .44);
+          const quat = new T.Quaternion().setFromEuler(new T.Euler(0, angle, range(-.28, .39), 'YXZ'));
+          instance(frond, mats.foliage, x + lean, GROUND + height + range(-.25, .20) * scale, z, stretch, stretch, stretch * (tall ? 1.0 : .85), { quat, tint: choose(colorSet), cast: tall });
+        }
+        instance(groundShadow, contact, x, GROUND + .07, z, 1.5 * scale, 1, 1.4 * scale);
+      }
+
+      const reedGeometry = new T.PlaneGeometry(1, 1, 1, 6);
+      {
+        const vertex = reedGeometry.attributes.position;
+        for (let i = 0; i < vertex.count; i++) {
+          const t = vertex.getY(i) + .5;
+          vertex.setXYZ(i, vertex.getX(i) * (1 - .9 * t) + .36 * t * t, t, 0);
+        }
+        reedGeometry.computeVertexNormals();
+      }
+      function reeds(x, z, y, size) {
+        for (let j = 0; j < 6; j++) {
+          const h = size * range(.55, 1.38);
+          instance(reedGeometry, mats.foliage, x + range(-.22, .22), y, z + range(-.26, .26), .10, h, 1, { yaw: range(0, TAU), tint: choose([0x6f8040, 0xa6a065, 0x87964b]) });
+          if (j === 0) {
+            instance(unitTube, mats.trunk, x, y + h * .5, z, .023, h, .023, { tint: 0x8a8251 });
+            instance(unitSphere, mats.trunk, x, y + h, z, .055, .15, .055, { tint: 0x765e41 });
+          }
+        }
+      }
+
+      function bed(x, z, rx, rz, count, blooms = false) {
+        const outline = circle(x, z, 1, 26).map(([px, pz]) => [x + (px - x) * rx, z + (pz - z) * rz]);
+        polygon(outline, GROUND + .026, material(0x655e45));
+        for (let i = 0; i < count; i++) {
+          const a = random() * TAU, distance = Math.sqrt(random()) * .85;
+          const px = x + Math.cos(a) * rx * distance, pz = z + Math.sin(a) * rz * distance;
+          const size = range(.35, .91);
+          instance(foliageBlob, mats.foliage, px, GROUND + size * .38, pz, size, size * range(.56, .82), size * .78, { tint: choose(treeGreens), yaw: a });
+          if (blooms && i % 2 === 0) for (let j = 0; j < 4; j++) {
+            instance(unitSphere, mats.foliage, px + range(-.55,.55) * size, GROUND + size * range(.81,1.09), pz + range(-.55,.55) * size, .09, .071, .084, { tint: choose([0xdfb998, 0xd98866, 0xe8d4a2]) });
+          }
+        }
+      }
+
+      const trees = [
+        [-58,50,5.9], [-54,28,7.4], [-55,17,5.35], [-36,18,5.1], [-24,21,5.8], [-20,27,5.45], [-17,46,6.2],
+        [-43,52,6.4], [-29,53,5.1], [-22,58,5.9], [-57,57,7.0], [-13,57,4.7], [8,58,5.5],
+        [17,47.9,5.1], [14,49.2,4.2], [22,52.6,5.4], [35,57.3,5.8], [49,56.6,5.6], [58,53,6.45],
+        [58.5,31,5.9], [54,20.5,5.8], [46,18.6,4.7], [37,18.8,5.2], [9,21.6,4.8],
+        [-59,-37,7.0], [-57,-53,7.7], [-46,-55,6.9], [-34,-42,5.75], [-29,-32,6.9], [-18,-26,5.55],
+        [-15,-47,6.1], [-13,-58,6.2], [5,-56,6.9], [9,-41,5.6], [13,-29,6.81], [26,-32,5.9],
+        [34,-51,6.6], [49,-52,7.6], [59,-45,6.7], [58,-30,5.8], [50,-18,6.5], [34,-15.5,5.57],
+        [-59,-17,6.85], [-43,-17,4.72], [-34,-11.8,5.65], [-18,-16.8,5.48], [5,-16.6,5.2], [23,-15.8,6.15], [59,-12,5.75]
+      ];
+      for (const [x,z,h] of trees) deciduous(x,z,h);
+      for (const [x,z] of [[-10.5,51],[.4,51],[-10.55,45],[.55,45],[-46,20.6],[-53,31],[8.9,28.2],[18.5,36.7],[27,50],[41.9,51.3],[53.1,41.9],[53.1,33.6],[30,22.1],[8,-21],[-12,-20]]) palm(x,z,true,range(.83,1.16));
+      for (const [x,z] of [[-7.35,25.4],[-2.8,25.4],[-13.1,33.3],[3.1,30.2],[-53,47],[-48,51],[-27,49],[-22,39],[2,51],[16.1,44.6],[21.9,47.6],[56,38],[58,28],[31,23],[-15,-27],[9,-28],[34,-24]]) palm(x,z,false,range(.75,1.35));
+      const beds = [[-17,28,3.7,1.55], [5,27.5,2.9,1.9], [-27.5,28,2.4,1.4], [-47.7,36,2.45,2.0], [-11.9,44.2,1.3,3.05], [2.3,44,1.2,3], [-17,57,2.75,1.3], [12,52.8,2.4,1.15], [22.4,50.8,1.9,1.58], [41,53.5,3.8,1.23], [57,27,1.38,2.62], [45,22.4,4.0,1.5], [31,19.3,1.9,1.09], [26,-17,3.2,1.6], [41,-15.3,4.8,1.56], [-30,-17,4.8,1.56], [-45,-18,3.1,1.49], [-55,-47,2.3,5.1], [20,-6.2,3.0,1.42], [31,-7.4,3.6,1.22], [52,-7.6,4.3,1.7], [-31,14,4.25,1.57], [-22,13.1,2.3,1.25], [-54,9.1,2.7,1.4]];
+      beds.forEach(([x,z,rx,rz],i) => bed(x,z,rx,rz,Math.floor((lite ? 2.5 : 4.5) * (rx + rz)),i < 13));
+      for (let patch = 0; patch < 38; patch++) {
+        const origin = range(-61, 60), side = patch % 2 ? 1 : -1;
+        if (Math.abs(origin - bridgeX) < 5) continue;
+        for (let i = 0; i < (lite ? 3 : 6); i++) {
+          const x = origin + range(-1.15, 1.15);
+          const z = (side === 1 ? south(x) : north(x)) - side * range(.24, 1.08);
+          reeds(x,z,riverY - .07,range(.62,1.47));
+        }
+      }
+      for (let i = 0; i < (lite ? 18 : 37); i++) {
+        const a = range(0,TAU), r = range(88,166);
+        deciduous(Math.cos(a) * r, Math.sin(a) * r, range(4.2,7.2), -1.82, true);
+      }
+
+      finishInstances();
+      occluders.push(...shoreWalls);
+
+      const presets = {
+        overview: { eye: [108, 112, 146], portrait: [58, 137, 145], target: [-1, 2, 0], fov: 39.6 },
+        eye: { eye: [53.4, GROUND + 1.75, 46.2], target: [10.3, GROUND + 4.0, 15.7], fov: 57 },
+        top: { eye: [0, 217, .01], target: [0, 0, 0], fov: 37 }
+      };
+      const presetsByKey = { '1': 'overview', '2': 'eye', '3': 'top' };
+      const buttons = Array.from(document.querySelectorAll('[data-view]'));
+      const compass = document.getElementById('dial');
+      const markerLayer = document.getElementById('markers');
+      const label = document.getElementById('landmark-label');
+      const markerDefinitions = [
+        ['澄湾入口', entry.x, GROUND + 1.63, entry.z - 2.4],
+        ['儿童游乐园', playX - .6, GROUND + 1.33, playZ + 5.5],
+        ['听澜涌泉', fountain.x + .7, GROUND + 1.22, fountain.z + 3.5],
+        ['映石桥', bridgeX + .5, bridgeY(bridgeMid + 2) + 1.17, bridgeMid + 2],
+        ['临水八角亭', pavilion.x + 2.85, GROUND + 1.16, pavilion.z + 5.1],
+        ['下沉泳池', 44.4, GROUND + 1.14, 46.7]
+      ];
+      let selected = null;
+      const markers = markerDefinitions.map(([name, x, y, z], index) => {
+        const marker = document.createElement('button');
+        marker.className = 'pin';
+        marker.type = 'button';
+        marker.setAttribute('aria-label', name);
+        marker.setAttribute('aria-expanded', 'false');
+        marker.setAttribute('aria-controls', label.id);
+        marker.style.setProperty('--delay', `${index * -.39}s`);
+        const number = document.createElement('span');
+        number.className = 'dot';
+        number.textContent = String(index + 1);
+        number.setAttribute('aria-hidden', 'true');
+        marker.append(number);
+        markerLayer.append(marker);
+        const ring = mesh(new T.RingGeometry(.40, .53, 24).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: color(ACCENT), side: T.DoubleSide }), x,
+          index === 3 ? bridgeY(z) + .027 : GROUND + .085, z);
+        ring.receiveShadow = false;
+        const point = { name, marker, anchor: vec(x, y, z), x: 0, y: 0 };
+        marker.addEventListener('click', () => selectMarker(selected === point ? null : point));
+        return point;
+      });
+
+      function selectMarker(point) {
+        if (selected) selected.marker.setAttribute('aria-expanded', 'false');
+        selected = point;
+        if (point) {
+          point.marker.setAttribute('aria-expanded', 'true');
+          label.textContent = point.name;
+        }
+        positionLabel();
+      }
+
+      const current = new T.Spherical();
+      const goal = new T.Spherical();
+      const focus = vec(0,0,0);
+      const desiredFocus = vec(0,0,0);
+      const offset = vec(0,0,0);
+      const projected = vec(0,0,0);
+      const direction = vec(0,0,0);
+      const raycaster = new T.Raycaster();
+      const cursor = new T.Vector2();
+      let active = 'overview';
+      let modified = false;
+      let width = 1, height = 1, desiredFov = 37;
+      let dirty = true;
+
+      function getViewFromHash() {
+        const name = location.hash.slice(1).toLowerCase();
+        return Object.hasOwn(presets, name) ? name : presetsByKey[name] || 'overview';
+      }
+
+      function chooseView(name, snap = false) {
+        const { eye, portrait, target, fov } = presets[name];
+        active = name;
+        modified = false;
+        desiredFocus.set(...target);
+        goal.setFromVector3(offset.set(...(portrait && camera.aspect < .75 ? portrait : eye)).sub(desiredFocus));
+        goal.phi = clamp(goal.phi, .001, Math.PI * .535);
+        goal.theta = current.theta + Math.atan2(Math.sin(goal.theta - current.theta), Math.cos(goal.theta - current.theta));
+        if (name !== 'eye') {
+          const fit = Math.max(1, (camera.aspect < .75 ? 1.32 : 1.37) / camera.aspect);
+          desiredFov = Math.min(63, fov + (fit - 1) * 19.5);
+          const angleGain = Math.tan(T.MathUtils.degToRad(desiredFov / 2)) / Math.tan(T.MathUtils.degToRad(fov / 2));
+          goal.radius *= Math.max(1, fit / angleGain);
+        } else {
+          desiredFov = camera.aspect < .75 ? 69 : fov;
+        }
+        if (snap || motion.matches) {
+          current.copy(goal);
+          focus.copy(desiredFocus);
+          camera.fov = desiredFov;
+          camera.updateProjectionMatrix();
+        }
+        for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.view === name));
+        dirty = true;
+      }
+
+      function requestView(name) {
+        selectMarker(null);
+        chooseView(name);
+        if (location.hash !== `#${name}`) location.hash = name;
+      }
+      for (const button of buttons) button.addEventListener('click', () => requestView(button.dataset.view));
+      addEventListener('hashchange', () => {
+        const name = getViewFromHash();
+        if (name !== active) {
+          selectMarker(null);
+          chooseView(name);
+        }
+      });
+      addEventListener('keydown', event => {
+        if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return;
+        const name = presetsByKey[event.key];
+        if (name) { event.preventDefault(); requestView(name); }
+        if (event.key === 'Escape') selectMarker(null);
+        if (event.target !== viewport) return;
+        const keys = { ArrowLeft: [24,0], ArrowRight: [-24,0], ArrowUp: [0,-24], ArrowDown: [0,24] };
+        if (keys[event.key]) { event.preventDefault(); orbit(...keys[event.key]); }
+        if (event.key === '+' || event.key === '=') zoom(-.12);
+        if (event.key === '-') zoom(.12);
+      });
+
+      function resize() {
+        if (width === stage.clientWidth && height === stage.clientHeight) return;
+        width = Math.max(1, stage.clientWidth);
+        height = Math.max(1, stage.clientHeight);
+        renderer.setPixelRatio(Math.min(devicePixelRatio || 1, lite ? 1 : (width < 720 ? 1.35 : 1.6)));
+        renderer.setSize(width, height, false);
+        camera.aspect = width / height;
+        if (!modified) chooseView(active, true);
+        camera.updateProjectionMatrix();
+        dirty = true;
+      }
+      active = getViewFromHash();
+      resize();
+      new ResizeObserver(resize).observe(stage);
+
+      function positionLabel() {
+        label.hidden = !selected || selected.marker.hidden;
+        if (label.hidden) return;
+        const left = clamp(selected.x - label.offsetWidth / 2, 7, width - label.offsetWidth - 7);
+        const bottom = selected.y < 103 ? selected.y + label.offsetHeight + 25 : selected.y;
+        label.style.transform = `translate3d(${left}px,${bottom - label.offsetHeight}px,0)`;
+        label.style.setProperty('--arrow', `${clamp(selected.x - left, 8, label.offsetWidth - 8)}px`);
+        label.classList.toggle('below', bottom !== selected.y);
+      }
+
+      function positionMarkers() {
+        camera.updateMatrixWorld();
+        for (const point of markers) {
+          direction.copy(point.anchor).sub(camera.position);
+          const distance = direction.length();
+          projected.copy(point.anchor).project(camera);
+          const x = (projected.x + 1) * width / 2, y = (1 - projected.y) * height / 2;
+          let visible = projected.z > -1 && projected.z < 1 && x > 16 && x < width - 16 && y > 34 && y < height - 14;
+          if (visible) {
+            raycaster.set(camera.position, direction.normalize());
+            raycaster.far = Math.max(.1, distance - .44);
+            visible = raycaster.intersectObjects(occluders, false).length === 0;
+            raycaster.far = Infinity;
+          }
+          point.marker.hidden = !visible;
+          if (visible) {
+            point.x = x;
+            point.y = y;
+            point.marker.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+          }
+        }
+        positionLabel();
+        compass.style.transform = `rotate(${Math.atan2(Math.sin(current.theta), Math.cos(current.theta))}rad)`;
+      }
+
+      function orbit(dx, dy) {
+        goal.theta -= dx * .0063;
+        goal.phi = clamp(goal.phi - dy * .0063, .001, Math.PI * .535);
+        modified = true;
+        dirty = true;
+      }
+      function pan(dx, dy) {
+        const s = 2 * goal.radius * Math.tan(T.MathUtils.degToRad(desiredFov / 2)) / height;
+        const a = goal.theta;
+        desiredFocus.x = clamp(desiredFocus.x + (-Math.cos(a) * dx - Math.sin(a) * dy) * s, -88, 88);
+        desiredFocus.z = clamp(desiredFocus.z + (Math.sin(a) * dx - Math.cos(a) * dy) * s, -88, 88);
+        modified = true;
+        dirty = true;
+      }
+      function zoom(amount) {
+        goal.radius = clamp(goal.radius * Math.exp(amount), 4, 515);
+        modified = true;
+        dirty = true;
+      }
+
+      function waterAt(clientX, clientY, strength) {
+        const bounds = viewport.getBoundingClientRect();
+        cursor.set((clientX - bounds.left) / width * 2 - 1, 1 - (clientY - bounds.top) / height * 2);
+        raycaster.setFromCamera(cursor, camera);
+        const [hit] = raycaster.intersectObjects(waterMeshes, false);
+        if (!hit) return null;
+        raycaster.far = Math.max(.1, hit.distance - .02);
+        const blocked = raycaster.intersectObjects(occluders, false).length > 0;
+        raycaster.far = Infinity;
+        if (blocked) return null;
+        if (strength) rippleAt(hit.point.x, hit.point.z, strength);
+        return hit.point;
+      }
+
+      const pointers = new Map();
+      let click = null;
+      let lastHover = -1;
+      let lastHit = null;
+      viewport.addEventListener('contextmenu', event => event.preventDefault());
+      viewport.addEventListener('wheel', event => {
+        event.preventDefault();
+        const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? height : 1;
+        zoom(clamp(event.deltaY * unit * .00115, -.32, .32));
+      }, { passive: false });
+      viewport.addEventListener('pointerdown', event => {
+        if (event.button > 2 || pointers.size >= 2) return;
+        viewport.setPointerCapture(event.pointerId);
+        pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        click = pointers.size === 1 && event.button === 0 ? { x: event.clientX, y: event.clientY } : null;
+        viewport.classList.remove('wet');
+        viewport.classList.add('dragging');
+      });
+      viewport.addEventListener('pointermove', event => {
+        const previous = pointers.get(event.pointerId);
+        if (!previous) {
+          if (pointers.size || event.pointerType === 'touch' || performance.now() - lastHover < 100) return;
+          lastHover = performance.now();
+          const hit = waterAt(event.clientX, event.clientY, 0);
+          viewport.classList.toggle('wet', !!hit);
+          if (hit && (!lastHit || lastHit.distanceToSquared(hit) > 1.2)) {
+            rippleAt(hit.x, hit.z, .29);
+            lastHit = hit;
+          } else if (!hit) lastHit = null;
+          return;
+        }
+        const dx = event.clientX - previous.x, dy = event.clientY - previous.y;
+        if (click && Math.hypot(event.clientX - click.x, event.clientY - click.y) > 4) click = null;
+        if (pointers.size === 2) {
+          const other = [...pointers.entries()].find(([id]) => id !== event.pointerId)[1];
+          const oldDistance = Math.max(10, Math.hypot(previous.x - other.x, previous.y - other.y));
+          const newDistance = Math.max(10, Math.hypot(event.clientX - other.x, event.clientY - other.y));
+          zoom(Math.log(oldDistance / newDistance));
+          pan(dx / 2, dy / 2);
+        } else if (event.buttons & 6 || event.shiftKey) pan(dx, dy);
+        else if (!click) orbit(dx, dy);
+        previous.x = event.clientX;
+        previous.y = event.clientY;
+      });
+      function finishPointer(event) {
+        if (!pointers.delete(event.pointerId)) return;
+        if (!pointers.size) {
+          viewport.classList.remove('dragging');
+          if (click && event.type === 'pointerup') {
+            selectMarker(null);
+            waterAt(event.clientX, event.clientY, .92);
+          }
+        }
+        click = null;
+      }
+      for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) viewport.addEventListener(type, finishPointer);
+      viewport.addEventListener('pointerleave', () => { lastHit = null; viewport.classList.remove('wet'); });
+
+      function animateScenery(t) {
+        swings.forEach((pivot, i) => { pivot.rotation.x = Math.sin(t * 1.82 + i * 1.29) * .38; });
+        for (const { fish, tail, index, phase, speed } of koi) {
+          const a = t * speed + phase;
+          const center = index < 5 ? 12 : -26;
+          const x = center + Math.cos(a) * (index < 5 ? 9.1 : 10.7) + Math.sin(index * 3) * 3.1;
+          const z = riverCenter(x) + Math.sin(a) * (2.1 + index * .22);
+          const vx = -Math.sin(a) * (index < 5 ? 9.1 : 10.7);
+          const vz = Math.cos(a) * (2.1 + index * .22) + vx * (.09 + .1628 * Math.cos(x * .044));
+          fish.position.set(x, riverY - .137 + .019 * Math.sin(a * 2.1), z);
+          fish.rotation.y = Math.atan2(vx, vz);
+          tail.rotation.y = Math.sin(t * 8.1 + phase) * .62;
+        }
+        for (const { bead, seed, x, z } of drops) {
+          const f = (t * 1.21 + seed) % 1;
+          bead.position.set(impact[0] + x * (.39 + f), fountain.water + (1 - f * f) * 3.28, impact[1] + z * (.4 + f));
+        }
+      }
+
+      animateScenery(.35);
+      const initial = performance.now();
+      let previousFrame = initial;
+      let animatedTime = .35;
+      let rendered = false;
+      let hadRipple = false;
+      if (!lite) {
+        renderer.shadowMap.needsUpdate = true;
+        sun.shadow.needsUpdate = true;
+      }
+      motion.addEventListener('change', () => {
+        reducedWater.value = motion.matches ? 1 : 0;
+        dirty = true;
+      });
+
+      function frame(now) {
+        if (renderer.getContext().isContextLost()) return;
+        const dt = clamp((now - previousFrame) / 1000, 0, .12);
+        previousFrame = now;
+        const reduced = motion.matches;
+        rippleClock.value = (now - initial) / 1000;
+        const moving = focus.distanceToSquared(desiredFocus) > 1e-7 || Math.abs(current.radius - goal.radius) > .003 ||
+          Math.abs(current.theta - goal.theta) + Math.abs(current.phi - goal.phi) > 1e-5 || Math.abs(camera.fov - desiredFov) > .005;
+        if (moving || dirty) {
+          const damping = reduced || !moving ? 1 : 1 - Math.exp(-dt * 7.4);
+          current.radius = lerp(current.radius, goal.radius, damping);
+          current.theta = lerp(current.theta, goal.theta, damping);
+          current.phi = lerp(current.phi, goal.phi, damping);
+          focus.lerp(desiredFocus, damping);
+          offset.setFromSpherical(current);
+          camera.position.copy(focus).add(offset);
+          camera.position.y = Math.max(GROUND + .67, camera.position.y);
+          camera.lookAt(focus);
+          camera.near = clamp((current.radius - 20) * .04, .13, 12);
+          camera.fov = lerp(camera.fov, desiredFov, damping);
+          camera.updateProjectionMatrix();
+          sky.position.copy(camera.position);
+          scene.fog.near = Math.max(122, current.radius + 25);
+          scene.fog.far = scene.fog.near + 245;
+          positionMarkers();
+        }
+        if (!reduced) {
+          animatedTime += dt;
+          waterClock.value = animatedTime;
+          animateScenery(animatedTime);
+          if (animatedTime > nextSplash) {
+            nextSplash = animatedTime + .62;
+            rippleAt(impact[0], impact[1], .48);
+          }
+        }
+        const hasRipple = ripples.some(ring => rippleClock.value - ring.z < .56);
+        if (dirty || moving || !reduced || hasRipple || hadRipple) renderer.render(scene, camera);
+        hadRipple = hasRipple;
+        dirty = false;
+        if (!rendered) {
+          rendered = true;
+          document.body.classList.add('ready');
+        }
+        requestAnimationFrame(frame);
+      }
+      frame(initial);
+    }
+
+    const library = document.createElement('script');
+    library.src = 'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js';
+    library.crossOrigin = 'anonymous';
+    const loadDeadline = setTimeout(reportMissingLibrary, 16000);
+
+    function reportMissingLibrary() {
+      clearTimeout(loadDeadline);
+      showError('Three.js 加载失败', '未能从 CDN 载入 Three.js r128。请检查网络连接后重试。');
+    }
+    library.onerror = reportMissingLibrary;
+    library.onload = () => {
+      clearTimeout(loadDeadline);
+      if (!window.THREE || window.THREE.REVISION !== '128') { reportMissingLibrary(); return; }
+      document.body.classList.remove('failed');
+      retry.hidden = true;
+      try { start(window.THREE); }
+      catch (error) {
+        console.error(error);
+        showError('三维场景加载失败', '场景初始化遇到错误。请重新加载页面。');
+      }
+    };
+    document.head.append(library);
+  </script>
+</body>
+</html>

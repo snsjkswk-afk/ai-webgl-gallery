@@ -1,0 +1,1645 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>环礁果冻 · Atoll Jelly — 材质研究系列 Material Studies</title>
+<link rel="icon" href="data:,">
+<style>
+/* ───────────────────────── Overlay typography ───────────────────────── */
+:root{
+  --ink:#2b2824;
+  --ink-soft:rgba(43,40,36,.56);
+  --ink-faint:rgba(43,40,36,.36);
+  --paper:#cdc6ba;
+  --sans: ui-sans-serif, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--paper);}
+body{font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;}
+canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none;cursor:grab;outline:none;}
+canvas.dragging{cursor:grabbing;}
+
+.mast{position:fixed;left:clamp(22px,4.4vw,68px);top:clamp(22px,4.6vw,64px);pointer-events:none;user-select:none;}
+.series{font-size:10.5px;letter-spacing:.34em;color:var(--ink-soft);font-weight:500;white-space:nowrap;}
+.rule{width:30px;height:1px;background:var(--ink);opacity:.45;margin:20px 0 22px;}
+.mast h1{margin:0;font-weight:300;font-size:clamp(34px,4.4vw,62px);letter-spacing:.16em;line-height:1.02;}
+.mast .en{margin-top:14px;font-size:11.5px;letter-spacing:.56em;font-weight:500;}
+.mast .spec{margin-top:30px;font-size:10px;line-height:2.05;letter-spacing:.16em;color:var(--ink-soft);font-variant-numeric:tabular-nums;}
+
+.hint{position:fixed;left:clamp(22px,4.4vw,68px);bottom:clamp(20px,3.6vw,52px);font-size:10px;letter-spacing:.24em;color:var(--ink-faint);pointer-events:none;user-select:none;transition:opacity 2.4s ease;line-height:2;}
+.hint.quiet{opacity:.45;}
+
+.timetable{position:fixed;right:clamp(22px,4.4vw,68px);bottom:clamp(20px,3.6vw,52px);text-align:right;pointer-events:none;user-select:none;font-variant-numeric:tabular-nums;}
+.timetable .lbl{font-size:9.5px;letter-spacing:.32em;color:var(--ink-faint);}
+.timetable .st{margin-top:10px;font-size:13px;letter-spacing:.22em;color:var(--ink);font-weight:400;}
+.timetable .st small{font-size:9.5px;letter-spacing:.28em;color:var(--ink-soft);margin-left:.9em;}
+.timetable .nx{margin-top:7px;font-size:10px;letter-spacing:.22em;color:var(--ink-soft);}
+.timetable .bar{margin:12px 0 0 auto;width:132px;height:1px;background:var(--ink-faint);position:relative;}
+.timetable .bar i{position:absolute;left:0;top:-1px;height:3px;width:0;background:var(--ink);opacity:.7;}
+
+.loading{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font-size:10px;letter-spacing:.38em;color:var(--ink-soft);transition:opacity 1.2s ease;pointer-events:none;text-align:center;line-height:2.2;}
+.loading.gone{opacity:0;}
+
+/* ───────────────────────── Fallback ───────────────────────── */
+#fallback{position:fixed;inset:0;background:radial-gradient(120% 90% at 55% 60%,#e2dccf 0%,#cfc8bb 55%,#a9a397 100%);display:flex;align-items:center;justify-content:center;}
+#fallback[hidden]{display:none;}
+#fallback .inner{max-width:560px;padding:40px;}
+#fallback .specimen{width:132px;height:96px;margin:0 0 44px;position:relative;}
+#fallback .specimen:before{content:"";position:absolute;inset:0;border-radius:10px;
+  background:linear-gradient(160deg,rgba(186,240,226,.95) 0%,rgba(64,196,190,.95) 38%,rgba(10,120,128,.95) 100%);
+  box-shadow:inset 0 10px 0 rgba(255,255,255,.28),0 26px 30px -18px rgba(20,70,70,.55);}
+#fallback .specimen:after{content:"";position:absolute;left:-14px;right:-14px;bottom:-12px;height:12px;border-radius:2px;background:#8f897e;opacity:.55;}
+#fallback h1{margin:0;font-weight:300;font-size:46px;letter-spacing:.16em;}
+#fallback .en{margin-top:12px;font-size:11.5px;letter-spacing:.56em;font-weight:500;}
+#fallback p{font-size:13px;line-height:2;letter-spacing:.06em;color:var(--ink);margin:30px 0 0;}
+#fallback p.enp{margin-top:10px;font-size:11.5px;letter-spacing:.05em;color:var(--ink-soft);}
+#fallback .detail{margin-top:26px;font-size:10px;letter-spacing:.08em;color:var(--ink-faint);word-break:break-word;font-family:ui-monospace,Menlo,Consolas,monospace;}
+body.nogpu .mast,body.nogpu .hint,body.nogpu .timetable,body.nogpu canvas,body.nogpu .loading{display:none;}
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="环礁果冻 交互式果冻缩景 / Atoll Jelly interactive miniature"></canvas>
+
+<header class="mast">
+  <div class="series">材质研究系列 · MATERIAL STUDIES</div>
+  <div class="rule"></div>
+  <h1>环礁果冻</h1>
+  <div class="en">ATOLL JELLY</div>
+  <div class="spec">
+    明胶 · 泻湖海水 · 珊瑚 · 柚木<br>
+    GELATIN · LAGOON WATER · CORAL · TEAK<br>
+    折射率 IOR 1.42 &nbsp;·&nbsp; 比例 SCALE 1 : 2400
+  </div>
+</header>
+
+<div class="hint" id="hint">拖动旋转 · 滚轮缩放 · 轻点果冻<br>DRAG TO ORBIT · SCROLL TO ZOOM · TAP TO JIGGLE</div>
+
+<aside class="timetable" id="tt">
+  <div class="lbl">水上飞机时刻 · SEAPLANE</div>
+  <div class="st" id="ttState">停靠栈桥<small>AT THE JETTY</small></div>
+  <div class="nx" id="ttNext">起飞 T − 00:00</div>
+  <div class="bar"><i id="ttBar"></i></div>
+</aside>
+
+<div class="loading" id="loading">正在凝固明胶<br>SETTING THE GELATIN</div>
+
+<div id="fallback" hidden>
+  <div class="inner">
+    <div class="specimen"></div>
+    <div class="series">材质研究系列 · MATERIAL STUDIES</div>
+    <div class="rule"></div>
+    <h1>环礁果冻</h1>
+    <div class="en">ATOLL JELLY</div>
+    <p>这件作品以 WebGPU 实时渲染。当前浏览器未能提供 WebGPU，请使用新版 Chrome、Edge 或 Safari 打开，并确认已开启硬件加速。</p>
+    <p class="enp">This study is rendered in real time with WebGPU, which is not available here. Please open it in a current version of Chrome, Edge or Safari with hardware acceleration enabled.</p>
+    <div class="detail" id="fbDetail"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* =====================================================================
+   0. Small helpers
+   ===================================================================== */
+const $ = (id) => document.getElementById(id);
+const canvas = $('view');
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const norm3 = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const add3 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
+function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const rnd = mulberry32(20261112);
+const F = (x) => Number(x).toFixed(5);                     // WGSL float literal
+const V3 = (a) => `vec3f(${F(a[0])}, ${F(a[1])}, ${F(a[2])})`;
+
+function showFallback(detail) {
+  document.body.classList.add('nogpu');
+  $('fallback').hidden = false;
+  if (detail) $('fbDetail').textContent = String(detail).slice(0, 600);
+}
+
+/* =====================================================================
+   1. World constants (shared by JS + WGSL)
+   ===================================================================== */
+const H = 0.86;                 // jelly height (block is 2 x H x 2)
+const IC = [-0.48, -0.45];      // island centre (xz)
+const DECK = H + 0.045;         // pier deck height
+const HW = H + 0.0615;          // seaplane origin height when floating
+const LK = norm3([-0.50, 0.82, -0.28]);   // key  (warm, high, slightly behind-left)
+const LF = norm3([0.62, 0.42, 0.66]);     // fill (soft, front-right)
+const LR = norm3([0.35, 0.30, -0.89]);    // rim  (cool strip, behind-right)
+
+// identical to WGSL sandH()
+function sandH(x, z) {
+  const base = 0.13 + 0.018 * Math.sin(x * 5.1 + z * 1.7) + 0.012 * Math.sin(z * 7.3 - x * 2.9);
+  const d = Math.hypot(x - IC[0], z - IC[1]);
+  const t = 1 - sstep(0.16, 0.74, d);
+  return lerp(base, H + 0.065, t) + 0.025 * Math.max(0, 1 - d / 0.26);
+}
+
+// Palms: dx, dz (from island centre), height, leanX, leanZ (fraction of height)
+const PALMS = [
+  [-0.04,  0.05, 0.40,  0.10,  0.20],
+  [ 0.10, -0.03, 0.33,  0.34,  0.06],
+  [-0.12, -0.10, 0.36, -0.16, -0.20],
+  [ 0.06,  0.13, 0.28,  0.20,  0.42],
+  [-0.15,  0.07, 0.30, -0.34,  0.22],
+];
+
+// Coral heads: type, x, z, radius, colour id (20..26), [fan angle]
+const CORALS = [
+  ['brain',   0.62,  0.70, 0.070, 20],
+  ['branch',  0.30,  0.80, 0.100, 23],
+  ['table',  -0.05,  0.74, 0.110, 22],
+  ['fan',    -0.40,  0.82, 0.095, 25, 0.25],
+  ['brain',  -0.70,  0.62, 0.060, 21],
+  ['finger',  0.82,  0.42, 0.060, 26],
+  ['branch',  0.80,  0.80, 0.075, 24],
+  ['table',   0.80,  0.02, 0.085, 21],
+  ['brain',  -0.12,  0.10, 0.060, 20],
+  ['branch', -0.08, -0.10, 0.080, 24],
+  ['fan',     0.86, -0.45, 0.085, 25, 1.45],
+  ['finger',  0.18,  0.32, 0.050, 26],
+  ['brain',   0.46,  0.46, 0.050, 21],
+  ['fan',    -0.82,  0.22, 0.075, 23, 1.20],
+  ['table',   0.40, -0.05, 0.070, 22],
+  ['branch', -0.62,  0.30, 0.070, 20],
+];
+
+/* =====================================================================
+   2. WGSL
+   ===================================================================== */
+const WGSL_STRUCT = /* wgsl */`
+struct U {
+  res: vec4f,        // internal w,h, canvas w,h
+  camPos: vec4f,     // xyz, time
+  camFwd: vec4f,     // xyz, tan(fov/2)
+  camRight: vec4f,   // xyz, focus distance
+  camUp: vec4f,      // xyz, aspect
+  jelly: vec4f,      // shearX, shearZ, bounce, twist
+  misc: vec4f,       // propAngle, propSpeed, planeOnWater, unused
+  planeP: vec4f,     // xyz, scale
+  planeR0: vec4f, planeR1: vec4f, planeR2: vec4f,   // world->local rows (fwd, up, right)
+  rayP: vec4f,       // xyz, yaw
+  rayB: vec4f,       // pitch, roll, phase, -
+  turP: vec4f,       // xyz, yaw
+  turB: vec4f,       // pitch, -, phase, -
+  schoolA: vec4f,    // bounding sphere
+  schoolB: vec4f,
+  fish: array<vec4f, 16>,    // xyz, yaw
+  fishB: array<vec4f, 16>,   // pitch, phase, length, -
+  rip: array<vec4f, 12>,     // x, z, birth, amplitude
+  spray: array<vec4f, 8>,    // xyz, radius
+};
+@group(0) @binding(0) var<uniform> u: U;
+
+@vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
+  let x = f32((i << 1u) & 2u);
+  let y = f32(i & 2u);
+  return vec4f(x * 2.0 - 1.0, y * 2.0 - 1.0, 0.0, 1.0);
+}
+`;
+
+function buildSceneWGSL() {
+  const palmLines = PALMS.map((p, i) => {
+    const bx = IC[0] + p[0], bz = IC[1] + p[1];
+    const by = sandH(bx, bz) - 0.012;
+    return `  r = opU(r, palm(q, ${V3([bx, by, bz])}, ${F(p[2])}, vec2f(${F(p[3])}, ${F(p[4])}), ${F(i * 1.37 + 0.4)}));`;
+  }).join('\n');
+
+  const coralLines = CORALS.map((c) => {
+    const [type, x, z, r, col, ang = 0] = c;
+    const y = sandH(x, z) - (type === 'brain' ? r * 0.30 : 0.008);
+    const C = V3([x, y, z]);
+    switch (type) {
+      case 'brain':  return `  res = opU(res, coralBrain(q, ${C}, ${F(r)}, ${F(col)}));`;
+      case 'table':  return `  res = opU(res, coralTable(q, ${C}, ${F(r)}, ${F(col)}));`;
+      case 'branch': return `  res = opU(res, coralBranch(q, ${C}, ${F(r)}, ${F(col)}));`;
+      case 'finger': return `  res = opU(res, coralFinger(q, ${C}, ${F(r)}, ${F(col)}));`;
+      default:       return `  res = opU(res, coralFan(q, ${C}, ${F(r)}, ${F(ang)}, ${F(col)}));`;
+    }
+  }).join('\n');
+
+  return WGSL_STRUCT + /* wgsl */`
+const H: f32 = ${F(H)};
+const DECK: f32 = ${F(DECK)};
+const PI: f32 = 3.14159265;
+const IC: vec2f = vec2f(${F(IC[0])}, ${F(IC[1])});
+const LK: vec3f = ${V3(LK)};
+const LF: vec3f = ${V3(LF)};
+const LR: vec3f = ${V3(LR)};
+const KEYC: vec3f = vec3f(2.60, 2.42, 2.18);
+const FILLC: vec3f = vec3f(0.46, 0.50, 0.57);
+const RIMC: vec3f = vec3f(0.80, 0.94, 1.06);
+const SIGMA: vec3f = vec3f(1.30, 0.30, 0.22);     // gelatin absorption per unit length
+const SCAT: vec3f = vec3f(0.15, 0.47, 0.47);      // in-scatter glow
+const IOR: f32 = 1.42;
+
+// ───────────────────────── utilities ─────────────────────────
+fn sat(x: f32) -> f32 { return clamp(x, 0.0, 1.0); }
+fn rot2(v: vec2f, a: f32) -> vec2f { let c = cos(a); let s = sin(a); return vec2f(c * v.x - s * v.y, s * v.x + c * v.y); }
+fn hash21(p: vec2f) -> f32 { return fract(sin(dot(p, vec2f(127.1, 311.7))) * 43758.5453); }
+fn hash11(x: f32) -> f32 { return fract(sin(x * 91.3458) * 47453.5453); }
+fn vnoise(p: vec2f) -> f32 {
+  let i = floor(p); let f = fract(p); let w = f * f * (3.0 - 2.0 * f);
+  let a = hash21(i); let b = hash21(i + vec2f(1.0, 0.0));
+  let c = hash21(i + vec2f(0.0, 1.0)); let d = hash21(i + vec2f(1.0, 1.0));
+  return mix(mix(a, b, w.x), mix(c, d, w.x), w.y);
+}
+fn sdBox(p: vec3f, b: vec3f) -> f32 { let q = abs(p) - b; return length(max(q, vec3f(0.0))) + min(max(q.x, max(q.y, q.z)), 0.0); }
+fn sdRBox(p: vec3f, b: vec3f, r: f32) -> f32 { return sdBox(p, b - vec3f(r)) - r; }
+fn sdBox2(p: vec2f, b: vec2f) -> f32 { let q = abs(p) - b; return length(max(q, vec2f(0.0))) + min(max(q.x, q.y), 0.0); }
+fn sdCap(p: vec3f, a: vec3f, b: vec3f, r: f32) -> f32 {
+  let pa = p - a; let ba = b - a; let h = sat(dot(pa, ba) / dot(ba, ba)); return length(pa - ba * h) - r;
+}
+fn sdCapT(p: vec3f, a: vec3f, b: vec3f, ra: f32, rb: f32) -> f32 {
+  let pa = p - a; let ba = b - a; let h = sat(dot(pa, ba) / dot(ba, ba)); return length(pa - ba * h) - mix(ra, rb, h);
+}
+fn sdEll(p: vec3f, r: vec3f) -> f32 { let k0 = length(p / r); let k1 = length(p / (r * r)); return k0 * (k0 - 1.0) / max(k1, 1e-5); }
+fn smin(a: f32, b: f32, k: f32) -> f32 { let h = max(k - abs(a - b), 0.0) / k; return min(a, b) - h * h * k * 0.25; }
+fn opU(a: vec2f, b: vec2f) -> vec2f { return select(b, a, a.x < b.x); }
+fn safeDir(rd: vec3f) -> vec3f { return select(rd, vec3f(1e-6), abs(rd) < vec3f(1e-6)); }
+fn boxHit(ro: vec3f, rd: vec3f, bmin: vec3f, bmax: vec3f) -> vec2f {
+  let inv = 1.0 / safeDir(rd);
+  let t0 = (bmin - ro) * inv; let t1 = (bmax - ro) * inv;
+  let tn = min(t0, t1); let tf = max(t0, t1);
+  return vec2f(max(max(tn.x, tn.y), tn.z), min(min(tf.x, tf.y), tf.z));
+}
+fn sphHit(ro: vec3f, rd: vec3f, c: vec3f, r: f32) -> vec2f {
+  let oc = ro - c; let b = dot(oc, rd); let cc = dot(oc, oc) - r * r; let h = b * b - cc;
+  if (h < 0.0) { return vec2f(1e9, -1e9); }
+  let s = sqrt(h); return vec2f(-b - s, -b + s);
+}
+
+// ───────────────────────── jelly deformation ─────────────────────────
+// Low-order jiggle modes (shear x/z, bounce, twist) driven by JS springs.
+fn deform(p: vec3f) -> vec3f {
+  let h = clamp(p.y / H, 0.0, 1.2);
+  let w = h * h;
+  let J = u.jelly;
+  let xz = rot2(p.xz, -J.w * h);
+  let sx = 1.0 - 0.45 * J.z * h;
+  return vec3f((xz.x - J.x * w) / sx, p.y / (1.0 + J.z), (xz.y - J.y * w) / sx);
+}
+
+// surface ripples: idle breath + travelling rings (pokes, seaplane wake)
+fn surfH(xz: vec2f) -> f32 {
+  let t = u.camPos.w;
+  var h = 0.0013 * sin(xz.x * 7.0 + t * 0.9) * sin(xz.y * 6.0 - t * 0.7) + 0.0007 * sin((xz.x - xz.y) * 13.0 + t * 1.6);
+  for (var i = 0; i < 12; i++) {
+    let r = u.rip[i];
+    if (r.w <= 0.0) { continue; }
+    let age = t - r.z;
+    if (age < 0.0 || age > 5.0) { continue; }
+    let d = length(xz - r.xy);
+    let f = d - 0.30 * age;
+    let wd = 0.04 + 0.05 * age;
+    h += r.w * exp(-f * f / (wd * wd)) * cos(f * 60.0) * exp(-age * 0.9) / (1.0 + 5.0 * d);
+  }
+  return h;
+}
+
+fn sdJelly(q: vec3f) -> f32 {
+  var y = q.y;
+  if (q.y > H - 0.25) { y -= surfH(q.xz) * smoothstep(H - 0.25, H, q.y); }
+  let yn = sat(q.y / H);
+  let bulge = 0.012 * sin(PI * yn);           // gelatin sags outward a touch
+  let hb = 0.5 * (H + 0.12);
+  return sdRBox(vec3f(q.x, y - (H - hb), q.z), vec3f(1.0 + bulge, hb, 1.0 + bulge), 0.06);
+}
+
+// ───────────────────────── sand bed + island ─────────────────────────
+fn sandH(xz: vec2f) -> f32 {
+  let base = 0.13 + 0.018 * sin(xz.x * 5.1 + xz.y * 1.7) + 0.012 * sin(xz.y * 7.3 - xz.x * 2.9);
+  let d = length(xz - IC);
+  let t = 1.0 - smoothstep(0.16, 0.74, d);
+  return mix(base, H + 0.065, t) + 0.025 * max(0.0, 1.0 - d / 0.26);
+}
+fn insetBox(q: vec3f) -> f32 { return sdBox2(q.xz, vec2f(0.925)) - 0.06; }
+fn sdSand(q: vec3f) -> f32 {
+  return max((q.y - sandH(q.xz)) * 0.42, insetBox(q));
+}
+
+// ───────────────────────── palms ─────────────────────────
+fn palm(q: vec3f, base: vec3f, ht: f32, lean: vec2f, ph: f32) -> vec2f {
+  let t = u.camPos.w;
+  let sw = 0.010 * sin(t * 0.8 + ph) + 0.004 * sin(t * 1.9 + ph * 1.7);
+  let top = base + vec3f(lean.x * ht + sw, ht, lean.y * ht + sw * 0.5);
+  let cen = (base + top) * 0.5;
+  let bd = length(q - cen) - (ht * 0.5 + 0.22);
+  if (bd > 0.01) { return vec2f(bd, 0.0); }
+  let mid = base + vec3f(lean.x * ht * 0.30 + sw * 0.3, ht * 0.52, lean.y * ht * 0.30);
+  var r = vec2f(sdCapT(q, base, mid, 0.0115, 0.0085), 2.0);
+  r = opU(r, vec2f(sdCapT(q, mid, top, 0.0085, 0.0065), 2.0));
+  let c = q - top;
+  let nut = min(length(c - vec3f(0.008, -0.012, 0.004)), length(c - vec3f(-0.006, -0.013, -0.006))) - 0.0075;
+  r = opU(r, vec2f(nut, 4.0));
+  // fronds: polar repetition, each a drooping pinnate blade
+  let N = 9.0;
+  let sec = 2.0 * PI / N;
+  let a = atan2(c.z, c.x) + ph;
+  let id = floor(a / sec + 0.5);
+  let idw = id - N * floor(id / N);
+  let la = a - id * sec;
+  let rr = length(c.xz);
+  let lx = rr * cos(la);
+  let lz = rr * sin(la);
+  let hs = hash11(idw + ph * 7.0);
+  let L = 0.15 + 0.05 * hs;
+  let xn = sat(lx / L);
+  let fl = 0.006 * sin(t * 2.2 + idw * 1.9 + ph) * xn * xn;
+  let yc = (0.22 + 0.25 * hs) * lx - (2.6 + 1.6 * hs) * lx * lx + fl;
+  let ser = 0.55 + 0.45 * abs(sin(lx * 150.0));
+  let w = 0.028 * pow(max(sin(PI * min(xn * 1.08, 1.0)), 0.0001), 0.65) * ser + 0.0012;
+  let dl = max(max(abs(lz) - w, abs(c.y - yc) - 0.0022), max(-lx, lx - L));
+  r = opU(r, vec2f(dl * 0.55, 3.0));
+  return r;
+}
+fn palms(q: vec3f) -> vec2f {
+  let bd = length(q - vec3f(IC.x, H + 0.26, IC.y)) - 0.64;
+  if (bd > 0.02) { return vec2f(bd, 0.0); }
+  var r = vec2f(1e3, 0.0);
+${palmLines}
+  return r;
+}
+
+// ───────────────────────── pier + villas ─────────────────────────
+fn sdPier(q: vec3f) -> vec2f {
+  let bb = sdBox(q - vec3f(0.28, H * 0.5 + 0.06, -0.25), vec3f(0.56, H * 0.5 + 0.12, 0.48));
+  if (bb > 0.02) { return vec2f(bb, 0.0); }
+  var dk = sdBox(q - vec3f(0.15, DECK - 0.004, -0.33), vec3f(0.39, 0.0045, 0.022));
+  dk = min(dk, sdBox(q - vec3f(0.55, DECK - 0.004, -0.24), vec3f(0.022, 0.0045, 0.42)));
+  var res = vec2f(dk, 5.0);
+  let sp = 0.065;
+  let ix = clamp(round((q.x - 0.15) / sp), -6.0, 6.0);
+  var st = length(vec2f(q.x - 0.15 - ix * sp, abs(q.z + 0.33) - 0.017)) - 0.0042;
+  let iz = clamp(round((q.z + 0.24) / sp), -6.0, 6.0);
+  st = min(st, length(vec2f(abs(q.x - 0.55) - 0.017, q.z + 0.24 - iz * sp)) - 0.0042);
+  for (var i = 0; i < 3; i++) {
+    let vz = -0.56 + f32(i) * 0.32;
+    let vp = q - vec3f(0.72, 0.0, vz);
+    // villa platform, connector, body, white hip roof
+    var dv = sdBox(vp - vec3f(-0.12, DECK - 0.004, 0.0), vec3f(0.05, 0.0045, 0.018));
+    dv = min(dv, sdBox(vp - vec3f(0.0, DECK - 0.004, 0.0), vec3f(0.085, 0.0045, 0.075)));
+    res = opU(res, vec2f(dv, 5.0));
+    let body = sdRBox(vp - vec3f(0.012, DECK + 0.031, 0.0), vec3f(0.055, 0.031, 0.047), 0.003);
+    res = opU(res, vec2f(body, 6.0));
+    let rq = vp - vec3f(0.012, DECK + 0.060, 0.0);
+    let roof = max(max(abs(rq.x) * 0.6 + rq.y * 0.8 - 0.0468, abs(rq.z) * 0.6 + rq.y * 0.8 - 0.0408), -rq.y);
+    res = opU(res, vec2f(roof, 7.0));
+    st = min(st, length(vec2f(abs(vp.x) - 0.072, abs(vp.z) - 0.062)) - 0.0048);
+    st = min(st, length(vec2f(abs(vp.x) - 0.072, vp.z)) - 0.0048);
+  }
+  st = max(st, max(q.y - DECK, 0.04 - q.y));
+  res = opU(res, vec2f(st, 8.0));
+  // a tiny ladder into the lagoon from the middle villa
+  let lq = q - vec3f(0.812, 0.0, -0.24);
+  var ld = length(vec2f(lq.x, abs(lq.z) - 0.013)) - 0.0022;
+  ld = max(ld, max(lq.y - DECK - 0.02, H - 0.07 - lq.y));
+  let ry = lq.y - (H - 0.045);
+  let iy = clamp(round(ry / 0.018), 0.0, 4.0);
+  ld = min(ld, sdBox(vec3f(lq.x, ry - iy * 0.018, lq.z), vec3f(0.0018, 0.0018, 0.013)));
+  res = opU(res, vec2f(ld, 8.0));
+  return res;
+}
+
+// ───────────────────────── seaplane ─────────────────────────
+fn planeLocal(p: vec3f) -> vec3f {
+  let pp = mix(p, deform(p), u.misc.z);
+  let rel = (pp - u.planeP.xyz) / u.planeP.w;
+  return vec3f(dot(u.planeR0.xyz, rel), dot(u.planeR1.xyz, rel), dot(u.planeR2.xyz, rel));
+}
+fn sdPlane(p: vec3f) -> vec2f {
+  let pp = mix(p, deform(p), u.misc.z);
+  let bd = length(pp - u.planeP.xyz) - 0.19 * u.planeP.w;
+  if (bd > 0.02) { return vec2f(bd, 0.0); }
+  let lp = planeLocal(p);
+  var d = sdEll(lp - vec3f(0.01, 0.0, 0.0), vec3f(0.085, 0.024, 0.021));
+  d = smin(d, sdCapT(lp, vec3f(-0.02, 0.006, 0.0), vec3f(-0.125, 0.014, 0.0), 0.016, 0.005), 0.02);
+  d = smin(d, sdCapT(lp, vec3f(0.06, 0.0, 0.0), vec3f(0.098, 0.0, 0.0), 0.018, 0.013), 0.01);
+  var res = vec2f(d, 9.0);
+  res = opU(res, vec2f(sdRBox(lp - vec3f(0.018, 0.026, 0.0), vec3f(0.026, 0.0028, 0.155), 0.0025), 9.0));
+  let zs = abs(lp.z);
+  let ls = vec3f(lp.x, lp.y, zs);
+  res = opU(res, vec2f(sdCap(ls, vec3f(0.02, -0.012, 0.018), vec3f(0.02, 0.024, 0.08), 0.0018), 9.0));
+  var tf = lp - vec3f(-0.118, 0.034, 0.0);
+  tf.x += tf.y * 0.6;
+  res = opU(res, vec2f(sdRBox(tf, vec3f(0.017, 0.022, 0.0022), 0.0015), 9.0));
+  res = opU(res, vec2f(sdRBox(lp - vec3f(-0.118, 0.014, 0.0), vec3f(0.014, 0.0022, 0.048), 0.0015), 9.0));
+  res = opU(res, vec2f(sdEll(vec3f(lp.x - 0.005, lp.y + 0.05, zs - 0.046), vec3f(0.088, 0.0115, 0.0115)), 9.0));
+  res = opU(res, vec2f(sdCap(ls, vec3f(0.04, -0.042, 0.046), vec3f(0.03, -0.012, 0.016), 0.0018), 9.0));
+  res = opU(res, vec2f(sdCap(ls, vec3f(-0.03, -0.042, 0.046), vec3f(-0.02, -0.014, 0.016), 0.0018), 9.0));
+  let pc = lp - vec3f(0.104, 0.0, 0.0);
+  let hub = sdEll(pc, vec3f(0.010, 0.0065, 0.0065));
+  let yz = rot2(pc.yz, u.misc.x);
+  let blade = sdRBox(vec3f(pc.x, yz.x, yz.y), vec3f(0.0015, 0.042, 0.0045), 0.001);
+  res = opU(res, vec2f(min(hub, blade), 10.0));
+  return vec2f(res.x * u.planeP.w, res.y);
+}
+fn sdSpray(p: vec3f) -> vec2f {
+  var d = 1e3;
+  for (var i = 0; i < 8; i++) {
+    let s = u.spray[i];
+    if (s.w > 0.0) { d = min(d, length(p - s.xyz) - s.w); }
+  }
+  return vec2f(d, 11.0);
+}
+
+// ───────────────────────── reef life ─────────────────────────
+fn coralBrain(q: vec3f, c: vec3f, r: f32, id: f32) -> vec2f {
+  let p = q - c;
+  let bd = length(p) - r;
+  if (bd > 0.02) { return vec2f(bd, id); }
+  let disp = 0.0035 * sin(p.x * 150.0 + 2.0 * sin(p.z * 70.0)) * sin(p.z * 150.0 + 2.0 * sin(p.y * 70.0 + p.x * 40.0));
+  return vec2f((sdEll(p, vec3f(r, r * 0.78, r)) + disp) * 0.75, id);
+}
+fn coralTable(q: vec3f, c: vec3f, r: f32, id: f32) -> vec2f {
+  let p = q - c;
+  let bd = length(p - vec3f(0.0, r * 0.5, 0.0)) - r * 1.2;
+  if (bd > 0.02) { return vec2f(bd, id); }
+  let stalk = sdCapT(p, vec3f(0.0), vec3f(0.0, r * 0.55, 0.0), r * 0.18, r * 0.10);
+  let rr = length(p.xz);
+  let wob = 0.006 * sin(atan2(p.z, p.x) * 7.0 + c.x * 20.0);
+  let yc = r * 0.55 + 0.35 * rr * rr / r + wob;
+  let disc = max(rr - r, abs(p.y - yc) - 0.0055) * 0.8;
+  return vec2f(smin(stalk, disc, 0.012), id);
+}
+fn coralBranch(q: vec3f, c: vec3f, r: f32, id: f32) -> vec2f {
+  let p = q - c;
+  let bd = length(p - vec3f(0.0, r * 0.5, 0.0)) - r * 1.15;
+  if (bd > 0.02) { return vec2f(bd, id); }
+  var d = 1e3;
+  for (var i = 0; i < 6; i++) {
+    let fi = f32(i);
+    let a = fi * 2.39996 + c.x * 10.0;
+    let tilt = 0.35 + 0.45 * fract(fi * 0.618 + c.z * 3.0);
+    let dir = normalize(vec3f(cos(a) * tilt, 1.0, sin(a) * tilt));
+    let len = r * (0.70 + 0.35 * fract(fi * 0.37 + c.x * 5.0));
+    let tip = dir * len;
+    d = min(d, sdCapT(p, vec3f(0.0), tip, r * 0.11, r * 0.06));
+    let m = tip * 0.55;
+    let d2 = normalize(dir + vec3f(cos(a + 1.6), 0.4, sin(a + 1.6)) * 0.8);
+    d = min(d, sdCapT(p, m, m + d2 * len * 0.45, r * 0.07, r * 0.045));
+  }
+  return vec2f(d, id);
+}
+fn coralFinger(q: vec3f, c: vec3f, r: f32, id: f32) -> vec2f {
+  let p = q - c;
+  let bd = length(p - vec3f(0.0, r * 0.6, 0.0)) - r * 1.2;
+  if (bd > 0.02) { return vec2f(bd, id); }
+  var d = 1e3;
+  for (var i = 0; i < 5; i++) {
+    let fi = f32(i);
+    let a = fi * 2.39996 + c.z * 7.0;
+    let o = vec3f(cos(a), 0.0, sin(a)) * r * (0.15 + 0.55 * fract(fi * 0.43));
+    let h = r * (0.75 + 0.5 * fract(fi * 0.71 + c.x));
+    d = smin(d, sdCapT(p, o, o + vec3f(o.x * 0.3, h, o.z * 0.3), r * 0.19, r * 0.15), 0.01);
+  }
+  return vec2f(d, id);
+}
+fn coralFan(q: vec3f, c: vec3f, r: f32, ang: f32, id: f32) -> vec2f {
+  let p = q - c;
+  let bd = length(p - vec3f(0.0, r * 0.85, 0.0)) - r * 1.05;
+  if (bd > 0.02) { return vec2f(bd, id); }
+  let xz = rot2(p.xz, ang);
+  let e = length(vec2f(xz.x / r, (p.y - r * 0.85) / (r * 0.8))) - 1.0;
+  let d = max(e * r * 0.6, abs(xz.y + 0.012 * sin(xz.x * 25.0)) - 0.003);
+  let stalk = sdCapT(p, vec3f(0.0), vec3f(0.0, r * 0.3, 0.0), r * 0.08, r * 0.05);
+  return vec2f(min(d, stalk), id);
+}
+fn corals(q: vec3f) -> vec2f {
+  var res = vec2f(1e3, 0.0);
+${coralLines}
+  return res;
+}
+
+fn fishOne(q: vec3f, f: vec4f, g: vec4f) -> f32 {
+  let L = g.z;
+  let p = q - f.xyz;
+  let xz = rot2(p.xz, -f.w);
+  let xy = rot2(vec2f(xz.x, p.y), -g.x);
+  var l = vec3f(xy.x, xy.y, xz.y);
+  let t = u.camPos.w;
+  let tb = sat(-l.x / L * 1.6 + 0.1);
+  l.z += sin(t * 6.0 + g.y - l.x / L * 3.0) * 0.16 * L * tb * tb;
+  let body = sdEll(l, vec3f(0.5 * L, 0.16 * L, 0.07 * L));
+  let tx = -(l.x + 0.40 * L);
+  var fan = max(max(abs(l.y) - (0.03 * L + tx * 0.85), -tx), tx - 0.24 * L);
+  fan = max(fan, abs(l.z) - 0.012 * L);
+  return smin(body, fan, 0.06 * L) * 0.8;
+}
+fn sdFish(q: vec3f) -> vec2f {
+  var res = vec2f(1e3, 0.0);
+  let da = length(q - u.schoolA.xyz) - u.schoolA.w;
+  if (da > 0.03) { res = vec2f(da, 0.0); } else {
+    for (var i = 0; i < 8; i++) { res = opU(res, vec2f(fishOne(q, u.fish[i], u.fishB[i]), 30.0 + f32(i))); }
+  }
+  let db = length(q - u.schoolB.xyz) - u.schoolB.w;
+  if (db > 0.03) { res = opU(res, vec2f(db, 0.0)); } else {
+    for (var i = 8; i < 16; i++) { res = opU(res, vec2f(fishOne(q, u.fish[i], u.fishB[i]), 30.0 + f32(i))); }
+  }
+  return res;
+}
+
+fn rayLocal(q: vec3f) -> vec3f {
+  let p = q - u.rayP.xyz;
+  let xz = rot2(p.xz, -u.rayP.w);
+  let xy = rot2(vec2f(xz.x, p.y), -u.rayB.x);
+  let yz = rot2(vec2f(xy.y, xz.y), -u.rayB.y);
+  var l = vec3f(xy.x, yz.x, yz.y);
+  let ph = u.camPos.w * 1.3 + u.rayB.z;
+  l.y -= 1.5 * sin(ph - l.x * 5.0) * l.z * l.z;
+  return l;
+}
+fn sdRay(q: vec3f) -> vec2f {
+  let bd = length(q - u.rayP.xyz) - 0.36;
+  if (bd > 0.02) { return vec2f(bd, 0.0); }
+  let l = rayLocal(q);
+  let a = 0.095; let b = 0.175;
+  let lx = l.x + 1.2 * l.z * l.z;
+  let az = abs(l.z);
+  let dia = (abs(lx - 0.01) * b + az * a - a * b) / sqrt(a * a + b * b);
+  let th = 0.003 + 0.016 * (1.0 - sat(az / b)) * (1.0 - 0.5 * sat(abs(lx) / a));
+  var d = max(dia, abs(l.y) - th) * 0.7;
+  d = smin(d, sdEll(l - vec3f(0.085, 0.0, 0.0), vec3f(0.035, 0.013, 0.026)), 0.02);
+  let ph = u.camPos.w * 0.9 + u.rayB.z;
+  let tail = sdCap(l, vec3f(-0.07, 0.0, 0.0), vec3f(-0.33, 0.012 * sin(ph), 0.02 * sin(ph * 0.7)), 0.0022);
+  return vec2f(min(d, tail), 50.0);
+}
+
+fn turtleLocal(q: vec3f) -> vec3f {
+  let p = q - u.turP.xyz;
+  let xz = rot2(p.xz, -u.turP.w);
+  let xy = rot2(vec2f(xz.x, p.y), -u.turB.x);
+  return vec3f(xy.x, xy.y, xz.y);
+}
+fn sdTurtle(q: vec3f) -> vec2f {
+  let bd = length(q - u.turP.xyz) - 0.17;
+  if (bd > 0.02) { return vec2f(bd, 0.0); }
+  let l = turtleLocal(q);
+  let ph = u.camPos.w * 1.1 + u.turB.z;
+  var shell = sdEll(l - vec3f(0.0, 0.004, 0.0), vec3f(0.072, 0.030, 0.056));
+  shell = max(shell, -(l.y + 0.004));
+  shell = min(shell, sdEll(l - vec3f(0.0, -0.004, 0.0), vec3f(0.066, 0.011, 0.050)));
+  var res = vec2f(shell, 51.0);
+  var skin = sdEll(l - vec3f(0.090, 0.002 + 0.003 * sin(ph * 0.5), 0.0), vec3f(0.024, 0.014, 0.016));
+  skin = smin(skin, sdCapT(l, vec3f(0.05, -0.002, 0.0), vec3f(0.08, 0.002, 0.0), 0.012, 0.010), 0.01);
+  let lz = abs(l.z);
+  // front flippers: flap about the body axis + sweep
+  let fa = 0.55 * sin(ph);
+  let f0 = vec3f(l.x - 0.035, l.y + 0.004, lz - 0.045);
+  let zy = rot2(vec2f(f0.z, f0.y), fa);
+  let xz2 = rot2(vec2f(f0.x, zy.x), 0.55 + 0.25 * cos(ph));
+  let f1 = vec3f(xz2.x, zy.y, xz2.y);
+  skin = min(skin, sdEll(f1 - vec3f(0.0, 0.0, 0.045), vec3f(0.020, 0.0045, 0.055)));
+  // rear flippers
+  let r0 = vec3f(l.x + 0.058, l.y + 0.004, lz - 0.034);
+  let rxz = rot2(vec2f(r0.x, r0.z), -0.6 + 0.2 * sin(ph + 1.5));
+  skin = min(skin, sdEll(vec3f(rxz.x, r0.y, rxz.y) - vec3f(0.0, 0.0, 0.012), vec3f(0.020, 0.004, 0.018)));
+  res = opU(res, vec2f(skin, 52.0));
+  return res;
+}
+
+// ───────────────────────── scene maps ─────────────────────────
+// mapAir: everything that can be seen from outside the gelatin
+fn mapAir(p: vec3f, q: vec3f) -> vec2f {
+  var res = vec2f(sdSand(q), 1.0);
+  res = opU(res, palms(q));
+  res = opU(res, sdPier(q));
+  res = opU(res, sdPlane(p));
+  res = opU(res, sdSpray(p));
+  return res;
+}
+// mapReef: everything embedded in the gelatin (q is already deformed)
+fn mapReef(q: vec3f) -> vec2f {
+  var res = vec2f(sdSand(q), 1.0);
+  res = opU(res, sdPier(q));
+  res = opU(res, corals(q));
+  res = opU(res, sdFish(q));
+  res = opU(res, sdRay(q));
+  res = opU(res, sdTurtle(q));
+  res.x = max(res.x, insetBox(q));   // clean cut faces: slice anything at the block wall
+  return res;
+}
+
+const NE: vec2f = vec2f(1.0, -1.0);
+fn nAir(p: vec3f) -> vec3f {
+  let e = 0.0006;
+  let a = p + NE.xyy * e; let b = p + NE.yyx * e; let c = p + NE.yxy * e; let d = p + NE.xxx * e;
+  return normalize(NE.xyy * mapAir(a, deform(a)).x + NE.yyx * mapAir(b, deform(b)).x +
+                   NE.yxy * mapAir(c, deform(c)).x + NE.xxx * mapAir(d, deform(d)).x);
+}
+fn nReef(p: vec3f) -> vec3f {
+  let e = 0.0007;
+  return normalize(NE.xyy * mapReef(deform(p + NE.xyy * e)).x + NE.yyx * mapReef(deform(p + NE.yyx * e)).x +
+                   NE.yxy * mapReef(deform(p + NE.yxy * e)).x + NE.xxx * mapReef(deform(p + NE.xxx * e)).x);
+}
+fn nJelly(p: vec3f) -> vec3f {
+  let e = 0.0008;
+  return normalize(NE.xyy * sdJelly(deform(p + NE.xyy * e)) + NE.yyx * sdJelly(deform(p + NE.yyx * e)) +
+                   NE.yxy * sdJelly(deform(p + NE.yxy * e)) + NE.xxx * sdJelly(deform(p + NE.xxx * e)));
+}
+
+fn shadowAir(ro: vec3f, rd: vec3f) -> f32 {
+  var res = 1.0;
+  var t = 0.006;
+  for (var i = 0; i < 22; i++) {
+    let p = ro + rd * t;
+    let h = mapAir(p, deform(p)).x;
+    res = min(res, 9.0 * h / t);
+    t += clamp(h, 0.008, 0.10);
+    if (res < 0.02 || t > 1.2) { break; }
+  }
+  return sat(res);
+}
+fn aoAir(p: vec3f, n: vec3f) -> f32 {
+  var o = 0.0; var w = 1.0;
+  for (var i = 1; i <= 3; i++) {
+    let h = 0.01 * f32(i) + 0.004;
+    let pp = p + n * h;
+    o += (h - mapAir(pp, deform(pp)).x) * w;
+    w *= 0.65;
+  }
+  return sat(1.0 - o * 14.0);
+}
+fn aoReef(p: vec3f, n: vec3f) -> f32 {
+  var o = 0.0; var w = 1.0;
+  for (var i = 1; i <= 3; i++) {
+    let h = 0.014 * f32(i);
+    o += (h - mapReef(deform(p + n * h)).x) * w;
+    w *= 0.6;
+  }
+  return sat(1.0 - o * 10.0);
+}
+
+// ───────────────────────── light & environment ─────────────────────────
+fn caustic(xz: vec2f, t: f32) -> f32 {
+  let p = xz * 3.1 - vec2f(250.0);
+  var i = p;
+  var c = 1.0;
+  let inten = 0.005;
+  for (var n = 0; n < 4; n++) {
+    let tt = t * 0.32 * (1.0 - 3.5 / f32(n + 1));
+    i = p + vec2f(cos(tt - i.x) + sin(tt + i.y), sin(tt - i.y) + cos(tt + i.x));
+    c += 1.0 / length(vec2f(p.x / (sin(i.x + tt) / inten), p.y / (cos(i.y + tt) / inten)));
+  }
+  c /= 4.0;
+  c = 1.17 - pow(c, 1.4);
+  return pow(abs(c), 7.0);
+}
+fn softbox(rd: vec3f, c: vec3f, sz: vec2f) -> f32 {
+  let cd = dot(rd, c);
+  if (cd <= 0.05) { return 0.0; }
+  let up = select(vec3f(0.0, 1.0, 0.0), vec3f(1.0, 0.0, 0.0), abs(c.y) > 0.95);
+  let tx = normalize(cross(up, c));
+  let ty = cross(c, tx);
+  let uv = vec2f(dot(rd, tx), dot(rd, ty)) / cd;
+  let q = abs(uv) - sz;
+  let m = 1.0 - smoothstep(-0.02, 0.03, max(q.x, q.y));
+  return m * (0.8 + 0.2 * (1.0 - sat(length(uv / sz) * 0.7)));
+}
+fn bgCol(rd: vec3f) -> vec3f {
+  let horizon = vec3f(0.60, 0.575, 0.535);
+  let top = vec3f(0.33, 0.325, 0.315);
+  return mix(horizon, top, smoothstep(0.0, 0.7, rd.y));
+}
+fn envRefl(rd: vec3f) -> vec3f {
+  var c = bgCol(rd) * 0.9;
+  if (rd.y < 0.0) { c = mix(vec3f(0.52, 0.50, 0.46), c, exp(rd.y * 9.0)); }
+  c += KEYC * 2.4 * softbox(rd, LK, vec2f(0.34, 0.22));
+  c += FILLC * 2.2 * softbox(rd, LF, vec2f(0.55, 0.38));
+  c += RIMC * 3.2 * softbox(rd, LR, vec2f(0.07, 0.55));
+  c += vec3f(0.45) * softbox(rd, vec3f(0.0, 1.0, 0.0), vec2f(0.55, 0.55));
+  return c;
+}
+
+// light reaching a point on the plinth after travelling through the gelatin block
+fn jellyTrans(p: vec3f) -> vec3f {
+  let bh = boxHit(p, LK, vec3f(-1.0, 0.0, -1.0), vec3f(1.0, H, 1.0));
+  if (!(bh.x < bh.y && bh.y > 0.0)) { return vec3f(1.0); }
+  let t0 = max(bh.x, 0.0);
+  let e = p + LK * t0;
+  let x = p + LK * bh.y;
+  let sd = sandH(e.xz);
+  let open = smoothstep(sd - 0.015, sd + 0.03, e.y);
+  let len = bh.y - t0;
+  let tr = exp(-SIGMA * len * 0.85);
+  let c = caustic(x.xz, u.camPos.w);
+  let edge = sat(len * 6.0);
+  return mix(vec3f(1.0), tr * (0.30 + 2.1 * c), edge) * open;
+}
+fn planeShadow(p: vec3f) -> f32 {
+  let rel = u.planeP.xyz - p;
+  let t = dot(rel, LK);
+  if (t < 0.0) { return 1.0; }
+  let d = length(rel - LK * t);
+  return mix(0.55, 1.0, smoothstep(0.04, 0.16, d));
+}
+fn plinthSoftShadow(p: vec3f) -> f32 {
+  var res = 1.0; var t = 0.01;
+  for (var i = 0; i < 14; i++) {
+    let h = sdBox(p + LK * t - vec3f(0.0, -0.08, 0.0), vec3f(1.45, 0.08, 1.45));
+    res = min(res, 6.0 * h / t);
+    t += clamp(h, 0.02, 0.4);
+    if (h < 0.001) { break; }
+  }
+  return sat(res);
+}
+
+fn shadeEnv(ro: vec3f, rd: vec3f) -> vec4f {
+  let bh = boxHit(ro, rd, vec3f(-1.45, -0.16, -1.45), vec3f(1.45, 0.0, 1.45));
+  if (bh.x < bh.y && bh.x > 0.0) {
+    let p = ro + rd * bh.x;
+    let lp = p / vec3f(1.45, 0.08, 1.45) - vec3f(0.0, -1.0, 0.0);
+    let a = abs(lp);
+    var n = vec3f(0.0, sign(lp.y), 0.0);
+    if (a.x > a.y && a.x > a.z) { n = vec3f(sign(lp.x), 0.0, 0.0); }
+    else if (a.z > a.y) { n = vec3f(0.0, 0.0, sign(lp.z)); }
+    let tex = 0.95 + 0.05 * vnoise(p.xz * 22.0 + vec2f(p.y * 30.0));
+    var col: vec3f;
+    if (n.y > 0.5) {
+      let dd = length(max(abs(p.xz) - vec2f(1.0), vec2f(0.0)));
+      let ao = 1.0 - 0.62 * exp(-dd * 16.0);
+      let base = vec3f(0.50, 0.475, 0.44) * tex;
+      let key = KEYC * LK.y * jellyTrans(p) * planeShadow(p);
+      let bounce = vec3f(0.10, 0.36, 0.34) * exp(-dd * 6.0) * 0.55;
+      col = base * (key + FILLC * LF.y + vec3f(0.30, 0.30, 0.31) * ao + bounce) * ao;
+      let fr = 0.04 + 0.96 * pow(1.0 - sat(dot(-rd, n)), 5.0);
+      col += envRefl(reflect(rd, n)) * fr * 0.35;
+      let lip = smoothstep(0.012, 0.0, 1.45 - max(abs(p.x), abs(p.z)));
+      col += vec3f(0.12) * lip;
+    } else {
+      let base = vec3f(0.40, 0.38, 0.355) * tex;
+      col = base * (KEYC * max(dot(n, LK), 0.0) + FILLC * max(dot(n, LF), 0.0) * 1.3 + vec3f(0.22, 0.22, 0.23));
+    }
+    return vec4f(col, bh.x);
+  }
+  if (rd.y < 0.0) {
+    let tf = (-0.16 - ro.y) / rd.y;
+    if (tf > 0.0) {
+      let p = ro + rd * tf;
+      let spot = exp(-dot(p.xz, p.xz) * 0.035);
+      let dd = sdBox2(p.xz, vec2f(1.45));
+      let ao = 1.0 - 0.5 * exp(-max(dd, 0.0) * 9.0);
+      let sh = plinthSoftShadow(p);
+      let base = vec3f(0.60, 0.575, 0.535);
+      var col = base * (KEYC * LK.y * sh * spot * 0.55 + vec3f(0.26, 0.26, 0.27) + FILLC * LF.y * 0.6) * ao;
+      col = mix(col, bgCol(rd), smoothstep(5.0, 18.0, tf));
+      return vec4f(col, tf);
+    }
+  }
+  return vec4f(bgCol(rd), 60.0);
+}
+
+// ───────────────────────── materials ─────────────────────────
+fn planeColor(p: vec3f) -> vec3f {
+  let l = planeLocal(p);
+  let red = vec3f(0.56, 0.06, 0.05);
+  var c = vec3f(0.90, 0.90, 0.88);
+  let onFus = abs(l.z) < 0.03 && l.y > -0.03 && l.y < 0.03;
+  if (onFus && l.x < 0.10 && abs(l.y + 0.003 - l.x * 0.04) < 0.0034) { c = red; }
+  if (l.y > 0.006 && l.y < 0.017 && l.x > -0.035 && l.x < 0.078 && abs(l.z) > 0.010 && abs(l.z) < 0.03) {
+    if (l.x > 0.052 || fract((l.x + 0.035) * 48.0) < 0.62) { c = vec3f(0.05, 0.07, 0.08); }
+  }
+  if (l.x < -0.10 && l.y > 0.042) { c = red; }
+  if (abs(l.z) > 0.136 && l.y > 0.018) { c = red; }
+  if (l.y < -0.03 && l.x > 0.07) { c = red; }
+  return c;
+}
+
+fn shadeAir(p: vec3f, q: vec3f, n: vec3f, rd: vec3f, id: f32) -> vec3f {
+  var alb = vec3f(0.8);
+  var spec = 0.0; var gloss = 40.0; var trans = 0.0;
+  if (id < 1.5) {
+    let wet = 1.0 - smoothstep(H + 0.003, H + 0.02, q.y);
+    let g = vnoise(q.xz * 260.0);
+    alb = mix(vec3f(0.95, 0.89, 0.76), vec3f(0.70, 0.64, 0.52), wet) * (0.92 + 0.08 * g);
+    spec = wet * 0.4; gloss = 60.0;
+  } else if (id < 2.5) {
+    alb = vec3f(0.50, 0.42, 0.33) * (0.84 + 0.16 * smoothstep(0.3, 0.7, abs(sin(q.y * 260.0))));
+  } else if (id < 3.5) {
+    let v = vnoise(q.xz * 55.0);
+    alb = mix(vec3f(0.11, 0.30, 0.09), vec3f(0.34, 0.46, 0.13), v);
+    trans = 1.0;
+  } else if (id < 4.5) {
+    alb = vec3f(0.30, 0.24, 0.10);
+  } else if (id < 5.5) {
+    let along = select(q.z, q.x, abs(q.z + 0.33) < 0.03);
+    let seam = smoothstep(0.82, 1.0, abs(sin(along * 270.0)));
+    alb = vec3f(0.80, 0.72, 0.60) * (1.0 - 0.22 * seam) * (0.93 + 0.07 * vnoise(q.xz * 90.0));
+  } else if (id < 6.5) {
+    let slat = 0.9 + 0.1 * smoothstep(0.2, 0.8, abs(sin((q.x + q.z) * 420.0)));
+    alb = vec3f(0.64, 0.45, 0.29) * slat;
+    let ly = (q.y - DECK) / 0.062;
+    if (abs(n.y) < 0.5 && ly > 0.22 && ly < 0.86 && (n.x > 0.5 || abs(n.z) > 0.5)) {
+      alb = vec3f(0.05, 0.08, 0.09); spec = 0.9; gloss = 120.0;
+    }
+  } else if (id < 7.5) {
+    alb = vec3f(0.93, 0.92, 0.88) * (0.96 + 0.04 * sin(q.y * 700.0));
+    spec = 0.08;
+  } else if (id < 8.5) {
+    alb = vec3f(0.42, 0.33, 0.25);
+  } else if (id < 9.5) {
+    alb = planeColor(p); spec = 0.55; gloss = 90.0;
+  } else if (id < 10.5) {
+    alb = vec3f(0.07, 0.07, 0.08); spec = 0.5;
+  } else {
+    alb = vec3f(0.95, 0.98, 1.0); trans = 0.6;
+  }
+  let sh = shadowAir(p + n * 0.003, LK);
+  let ndl = dot(n, LK);
+  let overJ = 1.0 - smoothstep(0.95, 1.2, max(abs(p.x), abs(p.z)));
+  let bounce = mix(vec3f(0.56, 0.54, 0.50), vec3f(0.26, 0.70, 0.66), overJ * sat(1.4 - (p.y - H) * 1.2)) * 0.45;
+  let sky = vec3f(0.62, 0.64, 0.68) * 0.55;
+  let amb = mix(bounce, sky, n.y * 0.5 + 0.5);
+  let ao = aoAir(p, n);
+  let fil = FILLC * max(dot(n, LF), 0.0);
+  let rim = RIMC * pow(1.0 - max(dot(n, -rd), 0.0), 3.0) * max(dot(n, LR) + 0.3, 0.0) * 0.55;
+  var col = alb * (KEYC * max(ndl, 0.0) * sh + fil + amb * ao + rim);
+  if (trans > 0.0) { col += alb * KEYC * max(-ndl, 0.0) * 0.55 * trans * mix(0.4, 1.0, sh); }
+  if (spec > 0.0) {
+    let hv = normalize(LK - rd);
+    let fr = 0.04 + 0.96 * pow(1.0 - max(dot(n, -rd), 0.0), 5.0);
+    col += KEYC * spec * pow(max(dot(n, hv), 0.0), gloss) * sh * 0.6;
+    col += envRefl(reflect(rd, n)) * spec * fr * 0.5;
+  }
+  return col;
+}
+
+fn shadeReef(p: vec3f, q: vec3f, n: vec3f, rd: vec3f, id: f32) -> vec3f {
+  let t = u.camPos.w;
+  var alb = vec3f(0.88, 0.80, 0.65);
+  var spec = 0.0;
+  if (id < 1.5) {
+    let g = vnoise(q.xz * 140.0);
+    alb = vec3f(0.90, 0.83, 0.68) * (0.92 + 0.08 * g);
+    let face = smoothstep(0.955, 0.985, max(abs(q.x), abs(q.z)));
+    let band = vnoise(vec2f(q.y * 70.0, (q.x + q.z) * 2.5));
+    let strata = mix(vec3f(0.92, 0.85, 0.71), vec3f(0.76, 0.66, 0.53), smoothstep(0.35, 0.75, band));
+    let deep = mix(strata, vec3f(0.62, 0.56, 0.48), 1.0 - smoothstep(0.0, 0.08, q.y));
+    alb = mix(alb, deep, face);
+  } else if (id < 8.5) {
+    alb = vec3f(0.36, 0.31, 0.25);
+  } else if (id < 27.0) {
+    var pal = array<vec3f, 7>(
+      vec3f(0.86, 0.46, 0.42), vec3f(0.82, 0.62, 0.30), vec3f(0.46, 0.64, 0.50),
+      vec3f(0.70, 0.52, 0.76), vec3f(0.96, 0.62, 0.46), vec3f(0.60, 0.22, 0.40), vec3f(0.92, 0.82, 0.46));
+    let k = clamp(i32(id - 19.5), 0, 6);
+    alb = pal[k] * (0.80 + 0.30 * vnoise(q.xz * 160.0 + vec2f(q.y * 160.0)));
+    if (k == 5) { alb *= 0.75 + 0.35 * smoothstep(0.2, 0.6, abs(sin(q.x * 260.0 + q.z * 260.0) * sin(q.y * 260.0))); }
+  } else if (id < 46.0) {
+    if (id < 37.5) {
+      alb = mix(vec3f(0.14, 0.33, 0.78), vec3f(0.98, 0.80, 0.18), smoothstep(0.15, 0.55, n.y));
+    } else {
+      alb = mix(vec3f(0.80, 0.84, 0.88), vec3f(0.95, 0.88, 0.40), smoothstep(0.4, 0.8, n.y));
+    }
+    spec = 0.6;
+  } else if (id < 50.5) {
+    let l = rayLocal(q);
+    if (n.y > -0.1 || l.y > 0.0) {
+      let cell = floor(vec2f(l.x, l.z) * 48.0);
+      let fc = fract(vec2f(l.x, l.z) * 48.0) - vec2f(0.5);
+      let spot = step(0.45, hash21(cell)) * (1.0 - smoothstep(0.18, 0.28, length(fc)));
+      alb = mix(vec3f(0.09, 0.11, 0.15), vec3f(0.88, 0.89, 0.86), spot);
+    } else {
+      alb = vec3f(0.88, 0.88, 0.84);
+    }
+    spec = 0.3;
+  } else if (id < 51.5) {
+    let l = turtleLocal(q);
+    let sc = abs(sin(l.x * 95.0 + 0.6 * sin(l.z * 60.0)) * sin(l.z * 85.0));
+    alb = mix(vec3f(0.30, 0.20, 0.09), vec3f(0.62, 0.46, 0.22), smoothstep(0.1, 0.6, sc));
+    if (l.y < -0.002) { alb = vec3f(0.78, 0.70, 0.48); }
+    spec = 0.4;
+  } else {
+    let l = turtleLocal(q);
+    let sc = vnoise(vec2f(l.x, l.z) * 220.0);
+    alb = mix(vec3f(0.30, 0.27, 0.20), vec3f(0.66, 0.60, 0.46), smoothstep(0.35, 0.65, sc));
+  }
+  // light enters through the top skin: attenuated, focused into caustics, shadowed by what floats above
+  let depth = max(H - q.y, 0.0);
+  let sp = p + LK * (depth / LK.y);
+  let caus = caustic(sp.xz, t);
+  let shTop = shadowAir(sp + vec3f(0.0, 0.004, 0.0), LK);
+  let Tl = exp(-SIGMA * depth / LK.y * 0.8);
+  let ndl = max(dot(n, LK), 0.0);
+  let key = KEYC * Tl * ndl * (0.30 + 1.9 * caus) * shTop;
+  let amb = vec3f(0.30, 0.70, 0.72) * (0.55 + 0.45 * n.y) * 0.62 * exp(-SIGMA * depth * 0.55);
+  let fil = FILLC * max(dot(n, LF), 0.0) * 0.55 * vec3f(0.6, 0.92, 0.95);
+  let ao = aoReef(p, n);
+  var col = alb * (key + (amb + fil) * ao);
+  if (spec > 0.0) {
+    let hv = normalize(LK - rd);
+    col += KEYC * Tl * spec * pow(max(dot(n, hv), 0.0), 60.0) * shTop * 0.5;
+  }
+  return col;
+}
+
+// ───────────────────────── tracing ─────────────────────────
+fn traceInside(p0: vec3f, d0: vec3f) -> vec3f {
+  var p = p0;
+  var rd = d0;
+  var dist = 0.0;
+  var bounces = 0;
+  var col = vec3f(0.0);
+  var done = false;
+  for (var i = 0; i < 96; i++) {
+    let q = deform(p);
+    let dr = mapReef(q);
+    let dj = -sdJelly(q);
+    if (dr.x < 0.0007) {
+      col = shadeReef(p, q, nReef(p), rd, dr.y);
+      done = true;
+      break;
+    }
+    if (dj < 0.0007) {
+      let ne = nJelly(p);
+      let ro = refract(rd, -ne, IOR);
+      if (dot(ro, ro) < 1e-4) {
+        if (bounces < 1) {
+          rd = reflect(rd, ne);
+          p = p + rd * 0.003 - ne * 0.002;
+          bounces += 1;
+          continue;
+        }
+        col = envRefl(reflect(rd, ne)) * 0.5;
+        done = true;
+        break;
+      }
+      // faint chromatic split on exit
+      let pe = p + ne * 0.003;
+      let cg = shadeEnv(pe, normalize(ro)).rgb;
+      var cr = cg; var cb = cg;
+      let rR = refract(rd, -ne, IOR - 0.018);
+      let rB = refract(rd, -ne, IOR + 0.026);
+      if (dot(rR, rR) > 1e-4) { cr = shadeEnv(pe, normalize(rR)).rgb; }
+      if (dot(rB, rB) > 1e-4) { cb = shadeEnv(pe, normalize(rB)).rgb; }
+      col = vec3f(cr.r, cg.g, cb.b);
+      done = true;
+      break;
+    }
+    let d = min(dr.x, dj);
+    p += rd * d;
+    dist += d;
+  }
+  if (!done) { col = shadeEnv(p, rd).rgb; }
+  let tr = exp(-SIGMA * dist);
+  return col * tr + SCAT * (1.0 - exp(-dist * 1.7));
+}
+
+fn shadeJelly(p: vec3f, rd: vec3f) -> vec3f {
+  let n = nJelly(p);
+  let cosi = sat(dot(-rd, n));
+  let fres = 0.035 + 0.965 * pow(1.0 - cosi, 5.0);
+  let rl = reflect(rd, n);
+  var refl = envRefl(rl);
+  if (n.y > 0.6 && dot(rl, LK) > 0.85) { refl *= mix(0.25, 1.0, shadowAir(p + n * 0.004, LK)); }
+  let ri = refract(rd, n, 1.0 / IOR);
+  let inside = traceInside(p - n * 0.0015, ri);
+  var col = mix(inside, refl, fres);
+  let wrap = sat((dot(n, LK) + 0.6) / 1.6);
+  col += vec3f(0.30, 0.80, 0.74) * wrap * 0.03;
+  let rim = pow(1.0 - cosi, 3.0);
+  col += vec3f(0.50, 0.95, 0.88) * rim * 0.10 * sat(dot(n, LR) + 0.6);
+  return col;
+}
+
+@fragment fn fsScene(@builtin(position) fc: vec4f) -> @location(0) vec4f {
+  let uv = fc.xy / u.res.xy;
+  let ndc = vec2f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
+  let th = u.camFwd.w;
+  let ro = u.camPos.xyz;
+  let rd = normalize(u.camFwd.xyz + u.camRight.xyz * ndc.x * th * u.camUp.w + u.camUp.xyz * ndc.y * th);
+  let env = shadeEnv(ro, rd);
+  var col = env.rgb;
+  var depth = env.w;
+  let b1 = boxHit(ro, rd, vec3f(-1.08, -0.02, -1.08), vec3f(1.08, H + 0.62, 1.08));
+  let s1 = sphHit(ro, rd, u.planeP.xyz, 0.42);
+  var t0 = 1e9; var t1 = -1.0;
+  if (b1.x < b1.y && b1.y > 0.0) { t0 = min(t0, max(b1.x, 0.0)); t1 = max(t1, b1.y); }
+  if (s1.x < s1.y && s1.y > 0.0) { t0 = min(t0, max(s1.x, 0.0)); t1 = max(t1, s1.y); }
+  t1 = min(t1, env.w);
+  if (t0 < t1) {
+    var t = t0;
+    var hit = 0;
+    for (var i = 0; i < 140; i++) {
+      let p = ro + rd * t;
+      let q = deform(p);
+      let dj = sdJelly(q);
+      let da = mapAir(p, q).x;
+      let d = min(dj, da);
+      if (d < 0.00028 * t) { hit = select(2, 1, dj < da); break; }
+      t += d;
+      if (t > t1) { break; }
+    }
+    if (hit == 1) {
+      col = shadeJelly(ro + rd * t, rd);
+      depth = t;
+    } else if (hit == 2) {
+      let p = ro + rd * t;
+      let q = deform(p);
+      let m = mapAir(p, q);
+      col = shadeAir(p, q, nAir(p), rd, m.y);
+      depth = t;
+    }
+  }
+  return vec4f(col, depth);
+}
+`;
+}
+
+const WGSL_POST = WGSL_STRUCT + /* wgsl */`
+@group(0) @binding(1) var srcTex: texture_2d<f32>;
+@group(0) @binding(2) var srcSmp: sampler;
+
+fn sat(x: f32) -> f32 { return clamp(x, 0.0, 1.0); }
+fn aces(x: vec3f) -> vec3f {
+  return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), vec3f(0.0), vec3f(1.0));
+}
+fn h12(p: vec2f) -> f32 { return fract(sin(dot(p, vec2f(12.9898, 78.233))) * 43758.5453); }
+// circle of confusion (internal pixels): gentle lens defocus + a soft tilt-shift band
+fn coc(d: f32, uv: vec2f) -> f32 {
+  let f = u.camRight.w;
+  let k = abs(1.0 - f / max(d, 0.01));
+  let tilt = smoothstep(0.28, 0.52, abs(uv.y - 0.54)) * 0.55;
+  let s = u.res.y / 720.0;
+  return clamp((k * 1.6 + tilt) * 4.2 * s, 0.0, 7.0 * s);
+}
+
+@fragment fn fsPost(@builtin(position) fc: vec4f) -> @location(0) vec4f {
+  let uv = fc.xy / u.res.zw;
+  let px = 1.0 / u.res.xy;
+  let c0 = textureSampleLevel(srcTex, srcSmp, uv, 0.0);
+  let r0 = coc(c0.a, uv);
+  var acc = c0.rgb;
+  var wsum = 1.0;
+  if (r0 > 0.35) {
+    for (var i = 1; i < 20; i++) {
+      let fi = f32(i);
+      let r = sqrt(fi / 19.0) * r0;
+      let a = fi * 2.39996;
+      let o = uv + vec2f(cos(a), sin(a)) * r * px;
+      let s = textureSampleLevel(srcTex, srcSmp, o, 0.0);
+      let w = sat(coc(s.a, o) / max(r, 0.5));
+      acc += s.rgb * w;
+      wsum += w;
+    }
+  }
+  var col = acc / wsum;
+  col = aces(col * 0.92);
+  let v = 1.0 - smoothstep(0.45, 1.25, length((uv - vec2f(0.5, 0.52)) * vec2f(1.0, 0.85)));
+  col *= mix(0.84, 1.0, v);
+  col = pow(col, vec3f(1.0 / 2.2));
+  col += vec3f((h12(fc.xy + fract(u.camPos.w * 7.13) * 91.7) - 0.5) * 0.010);
+  return vec4f(col, 1.0);
+}
+`;
+
+/* =====================================================================
+   3. Simulation — pure JS
+   ===================================================================== */
+// ---- centripetal Catmull–Rom path, arc-length parameterised ----
+function crPoint(p0, p1, p2, p3, t) {
+  const d = (a, b) => Math.pow(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), 0.5) || 1e-4;
+  const t0 = 0, t1 = t0 + d(p0, p1), t2 = t1 + d(p1, p2), t3 = t2 + d(p2, p3);
+  const tt = lerp(t1, t2, t);
+  const L = (A, B, ta, tb) => A.map((v, i) => ((tb - tt) * v + (tt - ta) * B[i]) / (tb - ta));
+  const A1 = L(p0, p1, t0, t1), A2 = L(p1, p2, t1, t2), A3 = L(p2, p3, t2, t3);
+  const B1 = L(A1, A2, t0, t2), B2 = L(A2, A3, t1, t3);
+  return L(B1, B2, t1, t2);
+}
+class Path {
+  constructor(pts, res = 36) {
+    const n = pts.length;
+    const P = [sub3(pts[0], sub3(pts[1], pts[0])), ...pts, add3(pts[n - 1], sub3(pts[n - 1], pts[n - 2]))];
+    this.p = [];
+    for (let i = 1; i < P.length - 2; i++) for (let k = 0; k < res; k++) this.p.push(crPoint(P[i - 1], P[i], P[i + 1], P[i + 2], k / res));
+    this.p.push(pts[n - 1].slice());
+    this.s = [0];
+    for (let i = 1; i < this.p.length; i++) this.s.push(this.s[i - 1] + Math.hypot(...sub3(this.p[i], this.p[i - 1])));
+    this.len = this.s[this.s.length - 1];
+  }
+  at(s) {
+    s = clamp(s, 0, this.len);
+    let lo = 0, hi = this.s.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (this.s[m] <= s) lo = m; else hi = m; }
+    const f = (s - this.s[lo]) / ((this.s[hi] - this.s[lo]) || 1e-6);
+    const a = this.p[lo], b = this.p[hi];
+    return { p: [lerp(a[0], b[0], f), lerp(a[1], b[1], f), lerp(a[2], b[2], f)], t: norm3(sub3(b, a)) };
+  }
+}
+// distance along a leg with matched entry/exit speeds (cubic Hermite in time)
+function hermiteS(u, L, T, v0, v1) {
+  const u2 = u * u, u3 = u2 * u;
+  return (u3 - 2 * u2 + u) * T * v0 + (-2 * u3 + 3 * u2) * L + (u3 - u2) * T * v1;
+}
+
+// ---- Seaplane timetable ----
+const DOCK = [0.05, HW, -0.245];
+const PATH_TAXI_OUT = new Path([DOCK, [-0.10, HW, -0.225], [-0.22, HW, -0.08], [-0.34, HW, 0.15], [-0.55, HW, 0.36], [-0.74, HW, 0.50], [-0.72, HW, 0.62], [-0.58, HW, 0.62]]);
+const PATH_RUNWAY = new Path([[-0.58, HW, 0.62], [-0.18, HW, 0.62], [0.22, HW, 0.62]]);
+const PATH_AIR = new Path([
+  [0.22, HW, 0.62], [0.70, HW + 0.06, 0.62], [1.25, HW + 0.24, 0.55], [1.80, 1.30, 0.05], [1.80, 1.42, -0.95],
+  [0.90, 1.48, -1.65], [-0.50, 1.48, -1.75], [-1.55, 1.42, -1.20], [-2.00, 1.34, -0.30], [-1.80, 1.22, 0.45],
+  [-1.25, 1.10, 0.62], [-0.78, 0.99, 0.62], [-0.40, HW, 0.62]]);
+const PATH_ROLLOUT = new Path([[-0.40, HW, 0.62], [-0.05, HW, 0.62], [0.30, HW, 0.62]]);
+const PATH_TAXI_IN = new Path([[0.30, HW, 0.62], [0.44, HW, 0.55], [0.44, HW, 0.36], [0.35, HW, 0.12], [0.20, HW, -0.12], [0.12, HW, -0.235], DOCK]);
+
+const STAGES = [
+  { key: 'docked',   zh: '停靠栈桥',  en: 'AT THE JETTY', dur: () => 8 + rnd() * 7, prop: 0 },
+  { key: 'startup',  zh: '发动机启动', en: 'ENGINE START', dur: () => 3.6, prop: 0.35 },
+  { key: 'taxiOut',  zh: '滑行出港',  en: 'TAXIING OUT',  dur: () => 13, path: PATH_TAXI_OUT, v0: 0, v1: 0, prop: 0.35 },
+  { key: 'hold',     zh: '等待起飞',  en: 'HOLDING',      dur: () => 2.6, prop: 1.0 },
+  { key: 'takeoff',  zh: '起飞',      en: 'TAKE-OFF',     dur: () => 4.2, path: PATH_RUNWAY, v0: 0, v1: 0.55, prop: 1.0 },
+  { key: 'circuit',  zh: '环礁巡航',  en: 'CIRCUIT',      dur: () => PATH_AIR.len / 0.70, path: PATH_AIR, v0: 0.55, v1: 0.40, prop: 0.9 },
+  { key: 'rollout',  zh: '着水',      en: 'TOUCHDOWN',    dur: () => 4.6, path: PATH_ROLLOUT, v0: 0.40, v1: 0.06, prop: 0.45 },
+  { key: 'taxiIn',   zh: '返回栈桥',  en: 'TAXIING IN',   dur: () => 12, path: PATH_TAXI_IN, v0: 0.06, v1: 0, prop: 0.32 },
+  { key: 'shutdown', zh: '关车',      en: 'SHUTDOWN',     dur: () => 3.2, prop: 0 },
+];
+const endTan = PATH_TAXI_IN.at(PATH_TAXI_IN.len).t;
+const plane = {
+  stage: 0, t: 0, dur: 6, s: 0, pos: DOCK.slice(), yaw: Math.atan2(endTan[2], endTan[0]), pitch: 0, roll: 0,
+  speed: 0, yawRate: 0, prop: 0, propAngle: 0.4, onWater: 1, wakeT: 0, sprayT: 0, flight: 0, approach: false,
+};
+const spray = Array.from({ length: 8 }, () => ({ p: [0, 0, 0], v: [0, 0, 0], life: 0, max: 1, r0: 0 }));
+let sprayIdx = 0;
+const ripples = Array.from({ length: 12 }, () => [0, 0, -100, 0]);
+let ripIdx = 0;
+function addRipple(x, z, amp, time) { ripples[ripIdx] = [x, z, time, amp]; ripIdx = (ripIdx + 1) % ripples.length; }
+
+// ---- Jelly jiggle modes (spring–damper) ----
+const jelly = { x: 0, y: 0, b: 0, w: 0, vx: 0, vy: 0, vb: 0, vw: 0 };
+function updateJelly(dt) {
+  const n = 4, h = dt / n;
+  for (let i = 0; i < n; i++) {
+    jelly.vx += (-100 * jelly.x - 1.6 * jelly.vx) * h; jelly.x += jelly.vx * h;
+    jelly.vy += (-100 * jelly.y - 1.6 * jelly.vy) * h; jelly.y += jelly.vy * h;
+    jelly.vb += (-210 * jelly.b - 2.3 * jelly.vb) * h; jelly.b += jelly.vb * h;
+    jelly.vw += (-60 * jelly.w - 1.2 * jelly.vw) * h; jelly.w += jelly.vw * h;
+  }
+  jelly.x = clamp(jelly.x, -0.07, 0.07); jelly.y = clamp(jelly.y, -0.07, 0.07);
+  jelly.b = clamp(jelly.b, -0.06, 0.06); jelly.w = clamp(jelly.w, -0.08, 0.08);
+}
+
+function enterStage(i) {
+  plane.stage = i; plane.t = 0; plane.s = 0;
+  plane.dur = STAGES[i].dur();
+  if (STAGES[i].key === 'rollout') jelly.vb -= 0.10;      // the block feels the touchdown
+  if (STAGES[i].key === 'startup') plane.flight++;
+}
+
+function planeBasis() {
+  const cy = Math.cos(plane.yaw), sy = Math.sin(plane.yaw), cp = Math.cos(plane.pitch), sp = Math.sin(plane.pitch);
+  const f = [cp * cy, sp, cp * sy];
+  const r = [-sy, 0, cy];
+  const u0 = cross3(r, f);
+  const cr = Math.cos(plane.roll), sr = Math.sin(plane.roll);
+  const rr = [r[0] * cr - u0[0] * sr, r[1] * cr - u0[1] * sr, r[2] * cr - u0[2] * sr];
+  return { f, u: cross3(rr, f), r: rr };
+}
+
+function emitSpray(strength) {
+  const B = planeBasis();
+  for (const side of [-1, 1]) {
+    const s = spray[sprayIdx]; sprayIdx = (sprayIdx + 1) % spray.length;
+    const off = [-0.05 + rnd() * 0.03, -0.058, side * 0.046];
+    s.p = [0, 1, 2].map(i => plane.pos[i] + B.f[i] * off[0] + B.u[i] * off[1] + B.r[i] * off[2]);
+    s.v = [0, 1, 2].map(i => -B.f[i] * 0.12 * strength + B.r[i] * side * (0.06 + rnd() * 0.08) + (i === 1 ? 0.22 + rnd() * 0.18 : 0));
+    s.max = s.life = 0.55 + rnd() * 0.35;
+    s.r0 = (0.0045 + rnd() * 0.004) * (0.6 + 0.4 * strength);
+  }
+}
+
+function updatePlane(dt, time) {
+  plane.t += dt;
+  const S = STAGES[plane.stage];
+  const u = clamp(plane.t / plane.dur, 0, 1);
+  let tan = null, speed = 0;
+  if (S.path) {
+    const s = clamp(hermiteS(u, S.path.len, plane.dur, S.v0, S.v1), 0, S.path.len);
+    speed = Math.max(0, (s - plane.s) / Math.max(dt, 1e-4));
+    plane.s = s;
+    const r = S.path.at(s);
+    plane.pos = r.p.slice(); tan = r.t;
+  }
+  plane.speed = lerp(plane.speed, speed, 1 - Math.exp(-dt * 8));
+  if (tan) {
+    const prev = plane.yaw;
+    plane.yaw += angDiff(plane.yaw, Math.atan2(tan[2], tan[0])) * (1 - Math.exp(-dt * 5));
+    plane.yawRate = lerp(plane.yawRate, angDiff(prev, plane.yaw) / Math.max(dt, 1e-4), 1 - Math.exp(-dt * 4));
+  } else {
+    plane.yawRate = lerp(plane.yawRate, 0, 1 - Math.exp(-dt * 4));
+  }
+  plane.onWater = 1 - clamp((plane.pos[1] - HW) / 0.03, 0, 1);
+  let pitchT = tan ? Math.atan2(tan[1], Math.hypot(tan[0], tan[2])) : 0;
+  if (S.key === 'takeoff') pitchT += 0.10 * sstep(0.62, 1.0, u);
+  if (S.key === 'circuit') { pitchT += 0.07 * sstep(0.90, 0.99, u) + 0.05 * (1 - sstep(0.0, 0.08, u)); plane.approach = u > 0.72; }
+  else plane.approach = false;
+  if (plane.onWater > 0.5) pitchT += 0.025 * clamp(plane.speed * 2.5, 0, 1);
+  plane.pitch = lerp(plane.pitch, pitchT, 1 - Math.exp(-dt * 4));
+  const rollT = clamp(plane.yawRate * plane.speed * 1.9, -0.62, 0.62) * (1 - plane.onWater) + plane.onWater * 0.012 * Math.sin(time * 1.7);
+  plane.roll = lerp(plane.roll, rollT, 1 - Math.exp(-dt * 3));
+  plane.pos[1] += plane.onWater * (0.0012 * Math.sin(time * 1.9) + 0.0006 * Math.sin(time * 3.1));
+  // propeller eases to the stage's power; a coughing start
+  let target = S.prop;
+  if (S.key === 'startup') target = u < 0.4 ? (Math.sin(plane.t * 23) > 0.55 ? 0.22 : 0.03) : 0.35;
+  plane.prop = lerp(plane.prop, target, 1 - Math.exp(-dt * (S.key === 'shutdown' ? 0.9 : 1.6)));
+  plane.propAngle = (plane.propAngle + dt * plane.prop * 64) % (Math.PI * 2);
+  // wake rings + float spray
+  if (plane.onWater > 0.5 && plane.speed > 0.02) {
+    plane.wakeT += dt;
+    if (plane.wakeT > 0.30) { plane.wakeT = 0; addRipple(plane.pos[0], plane.pos[2], 0.0016 * clamp(plane.speed * 4, 0.35, 1.0), time); }
+  }
+  const spraying = (S.key === 'takeoff' && plane.speed > 0.16 && plane.onWater > 0.3) || (S.key === 'rollout' && plane.t < 1.4);
+  if (spraying) {
+    plane.sprayT += dt;
+    if (plane.sprayT > 0.07) { plane.sprayT = 0; emitSpray(clamp(plane.speed * 2, 0.3, 1)); }
+  }
+  if (plane.t >= plane.dur) enterStage((plane.stage + 1) % STAGES.length);
+}
+function updateSpray(dt) {
+  for (const s of spray) {
+    if (s.life <= 0) continue;
+    s.life -= dt;
+    s.v[1] -= 1.5 * dt;
+    for (let i = 0; i < 3; i++) s.p[i] += s.v[i] * dt;
+    if (s.p[1] < H - 0.004) s.life = 0;
+  }
+}
+
+// ---- Reef life ----
+const fish = Array.from({ length: 16 }, (_, i) => ({
+  A: i < 8, ph: rnd() * 6.283, r: 0.04 + rnd() * 0.09, hy: (rnd() - 0.5) * 0.07, sp: 0.7 + rnd() * 0.6,
+  L: i < 8 ? 0.052 + rnd() * 0.012 : 0.036 + rnd() * 0.008, wph: rnd() * 6.283, p: null, yaw: 0, pitch: 0,
+}));
+const school = { A: [0, 0, 0, 0.2], B: [0, 0, 0, 0.2] };
+function schoolCentre(A, t) {
+  return A ? [0.22 + 0.22 * Math.sin(t * 0.061), 0.50 + 0.05 * Math.sin(t * 0.13), 0.40 + 0.20 * Math.sin(t * 0.047 + 1.3)]
+           : [-0.22 + 0.26 * Math.sin(t * 0.052 + 2.0), 0.58 + 0.05 * Math.sin(t * 0.11 + 1.0), 0.38 + 0.24 * Math.cos(t * 0.043)];
+}
+const ray = { p: null, yaw: 0, pitch: 0, roll: 0, ph: 1.7 };
+const turtle = { p: [0, 0.58, 0], yaw: 0, pitch: 0, ph: 0.4 };
+
+function updateReef(dt, t) {
+  const k = 1 - Math.exp(-dt * 2.0);
+  for (const g of ['A', 'B']) {
+    const isA = g === 'A';
+    const c = schoolCentre(isA, t);
+    let m = [0, 0, 0], cnt = 0;
+    for (const f of fish) {
+      if (f.A !== isA) continue;
+      const a = f.ph + t * 0.30 * f.sp;
+      const tgt = [c[0] + Math.cos(a) * f.r, c[1] + f.hy + 0.015 * Math.sin(t * 0.5 + f.ph), c[2] + Math.sin(a) * f.r * 0.75];
+      if (!f.p) { f.p = tgt.slice(); f.yaw = a + Math.PI / 2; }
+      const prev = f.p.slice();
+      for (let i = 0; i < 3; i++) f.p[i] += (tgt[i] - f.p[i]) * k;
+      f.p[0] = clamp(f.p[0], -0.86, 0.86); f.p[2] = clamp(f.p[2], -0.86, 0.86);
+      f.p[1] = clamp(f.p[1], sandH(f.p[0], f.p[2]) + 0.05, H - 0.08);
+      const v = sub3(f.p, prev);
+      const hv = Math.hypot(v[0], v[2]);
+      if (hv > 1e-6) f.yaw += angDiff(f.yaw, Math.atan2(v[2], v[0])) * (1 - Math.exp(-dt * 3));
+      f.pitch = lerp(f.pitch, clamp(Math.atan2(v[1], hv + 1e-6), -0.4, 0.4), 1 - Math.exp(-dt * 2));
+      m = add3(m, f.p); cnt++;
+    }
+    m = m.map(x => x / cnt);
+    let rad = 0;
+    for (const f of fish) if (f.A === isA) rad = Math.max(rad, Math.hypot(...sub3(f.p, m)) + f.L * 0.7);
+    school[g] = [m[0], m[1], m[2], rad + 0.01];
+  }
+  // spotted eagle ray: slow ellipse over the deep sand, gentle banking
+  const th = t * 0.10;
+  const rp = [0.15 + 0.42 * Math.cos(th), 0, 0.33 + 0.26 * Math.sin(th)];
+  rp[1] = sandH(rp[0], rp[2]) + 0.11 + 0.02 * Math.sin(t * 0.3);
+  const ry = Math.atan2(0.26 * Math.cos(th), -0.42 * Math.sin(th));
+  if (!ray.p) { ray.p = rp.slice(); ray.yaw = ry; }
+  const yawPrev = ray.yaw;
+  ray.yaw += angDiff(ray.yaw, ry) * (1 - Math.exp(-dt * 3));
+  ray.roll = lerp(ray.roll, clamp(angDiff(yawPrev, ray.yaw) / Math.max(dt, 1e-4) * 1.4, -0.3, 0.3), 1 - Math.exp(-dt * 2));
+  ray.pitch = lerp(ray.pitch, clamp((rp[1] - ray.p[1]) / Math.max(dt, 1e-4) * 0.6, -0.2, 0.2), 1 - Math.exp(-dt * 2));
+  ray.p = ray.p.map((v, i) => lerp(v, rp[i], 1 - Math.exp(-dt * 4)));
+  // hawksbill turtle: slower loop round the island slope, rising and sinking
+  const t2 = -t * 0.065 + 1.0;
+  turtle.p = [-0.02 + 0.42 * Math.cos(t2), 0.58 + 0.05 * Math.sin(t * 0.17), 0.10 + 0.30 * Math.sin(t2)];
+  const ty = Math.atan2(-0.30 * Math.cos(t2), 0.42 * Math.sin(t2));
+  turtle.yaw += angDiff(turtle.yaw, ty) * (1 - Math.exp(-dt * 2.5));
+  turtle.pitch = lerp(turtle.pitch, 0.2 * Math.cos(t * 0.17), 1 - Math.exp(-dt * 2));
+}
+
+/* =====================================================================
+   4. Camera + input
+   ===================================================================== */
+const CAM_HOME = { yaw: 0.98, pitch: 0.43, dist: 5.6 };
+const cam = { yaw: CAM_HOME.yaw, pitch: CAM_HOME.pitch, dist: CAM_HOME.dist, tDist: CAM_HOME.dist, vYaw: 0, vPitch: 0, auto: 0, lastInput: -10 };
+const CAM_TARGET = [0.04, 0.40, 0.0];
+const FOV_TAN = Math.tan((26 * Math.PI / 180) / 2);
+let simTime = 0;
+
+function camBasis() {
+  const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  const pos = [CAM_TARGET[0] + cam.dist * cp * Math.cos(cam.yaw), CAM_TARGET[1] + cam.dist * sp, CAM_TARGET[2] + cam.dist * cp * Math.sin(cam.yaw)];
+  const f = norm3(sub3(CAM_TARGET, pos));
+  const r = norm3(cross3(f, [0, 1, 0]));
+  return { pos, f, r, u: cross3(r, f) };
+}
+const drag = { active: false, id: -1, x: 0, y: 0, moved: 0, t: 0 };
+function updateCamera(dt) {
+  if (!drag.active) {
+    cam.yaw += cam.vYaw * dt; cam.pitch += cam.vPitch * dt;
+    const k = Math.exp(-dt * 3.0); cam.vYaw *= k; cam.vPitch *= k;
+  }
+  // very slow idle orbit that yields the instant a hand touches it
+  const idle = simTime - cam.lastInput > 5;
+  cam.auto = lerp(cam.auto, idle ? 0.035 : 0, 1 - Math.exp(-dt * (idle ? 0.35 : 6)));
+  cam.yaw += cam.auto * dt;
+  cam.pitch = clamp(cam.pitch, 0.10, 1.30);
+  cam.tDist = clamp(cam.tDist, 3.4, 10.0);
+  cam.dist = lerp(cam.dist, cam.tDist, 1 - Math.exp(-dt * 6));
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  canvas.setPointerCapture(e.pointerId);
+  Object.assign(drag, { active: true, id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0, t: performance.now() });
+  cam.vYaw = cam.vPitch = 0; cam.auto = 0; cam.lastInput = simTime;
+  canvas.classList.add('dragging');
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!drag.active || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  const now = performance.now(), edt = Math.max((now - drag.t) / 1000, 1 / 240);
+  drag.x = e.clientX; drag.y = e.clientY; drag.t = now;
+  drag.moved += Math.abs(dx) + Math.abs(dy);
+  const ky = 0.0055, kp = 0.0042;
+  cam.yaw += dx * ky; cam.pitch = clamp(cam.pitch + dy * kp, 0.10, 1.30);
+  cam.vYaw = lerp(cam.vYaw, dx * ky / edt, 0.5); cam.vPitch = lerp(cam.vPitch, dy * kp / edt, 0.5);
+  cam.lastInput = simTime;
+});
+const endDrag = (e) => {
+  if (!drag.active || e.pointerId !== drag.id) return;
+  drag.active = false; canvas.classList.remove('dragging');
+  if (performance.now() - drag.t > 90) { cam.vYaw = 0; cam.vPitch = 0; }
+  cam.vYaw = clamp(cam.vYaw, -3, 3); cam.vPitch = clamp(cam.vPitch, -2, 2);
+  if (drag.moved < 5 && e.type === 'pointerup') poke(e.clientX, e.clientY);
+  cam.lastInput = simTime;
+};
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+  cam.tDist *= Math.exp(d * 0.0011);
+  cam.lastInput = simTime;
+}, { passive: false });
+window.addEventListener('keydown', (e) => {
+  const k = e.key;
+  if (k === 'ArrowLeft') cam.vYaw -= 0.9; else if (k === 'ArrowRight') cam.vYaw += 0.9;
+  else if (k === 'ArrowUp') cam.vPitch -= 0.6; else if (k === 'ArrowDown') cam.vPitch += 0.6;
+  else if (k === '+' || k === '=') cam.tDist *= 0.9; else if (k === '-' || k === '_') cam.tDist *= 1.1;
+  else if (k === ' ') { pokeAt([0.25, H, 0.35], [0, 1, 0]); e.preventDefault(); }
+  else if (k === 'r' || k === 'R') { cam.tDist = CAM_HOME.dist; cam.vYaw = angDiff(cam.yaw, CAM_HOME.yaw) * 1.2; cam.vPitch = (CAM_HOME.pitch - cam.pitch) * 3; }
+  else return;
+  cam.lastInput = simTime;
+});
+
+// CPU ray vs the (undeformed) block → excite the jiggle modes
+function poke(cx, cy) {
+  const rect = canvas.getBoundingClientRect();
+  const nx = ((cx - rect.left) / rect.width) * 2 - 1, ny = 1 - ((cy - rect.top) / rect.height) * 2;
+  const B = camBasis(), asp = rect.width / rect.height;
+  const rd = norm3([0, 1, 2].map(i => B.f[i] + B.r[i] * nx * FOV_TAN * asp + B.u[i] * ny * FOV_TAN));
+  const bmin = [-1, 0, -1], bmax = [1, H, 1];
+  let tn = -Infinity, tf = Infinity, axis = -1, sgn = 0;
+  for (let i = 0; i < 3; i++) {
+    const inv = 1 / (Math.abs(rd[i]) < 1e-8 ? 1e-8 : rd[i]);
+    let t0 = (bmin[i] - B.pos[i]) * inv, t1 = (bmax[i] - B.pos[i]) * inv, s = -1;
+    if (t0 > t1) { [t0, t1] = [t1, t0]; s = 1; }
+    if (t0 > tn) { tn = t0; axis = i; sgn = s; }
+    tf = Math.min(tf, t1);
+  }
+  if (!(tn < tf && tn > 0)) return;
+  const hit = B.pos.map((v, i) => v + rd[i] * tn);
+  const n = [0, 0, 0]; n[axis] = sgn;
+  pokeAt(hit, n);
+}
+function pokeAt(hit, n) {
+  const s = 0.85 + rnd() * 0.3;
+  if (n[1] > 0.5) {
+    jelly.vb -= 0.55 * s;
+    jelly.vx += -hit[0] * 0.20 * s; jelly.vy += -hit[2] * 0.20 * s;
+    jelly.vw += (rnd() - 0.5) * 0.30;
+    addRipple(hit[0], hit[2], 0.006, simTime);
+  } else {
+    const hgt = clamp(hit[1] / H, 0, 1) + 0.3;
+    jelly.vx += -n[0] * 0.55 * hgt * s; jelly.vy += -n[2] * 0.55 * hgt * s;
+    jelly.vw += (hit[0] * n[2] - hit[2] * n[0]) * 0.35 * s;
+    jelly.vb -= 0.12 * s;
+    addRipple(hit[0] * 0.9, hit[2] * 0.9, 0.003, simTime);
+  }
+  $('hint').classList.add('quiet');
+}
+
+/* =====================================================================
+   5. Uniform packing (69 × vec4, layout mirrors struct U)
+   ===================================================================== */
+const ubData = new Float32Array(69 * 4);
+const set4 = (i, a, b, c, d) => { const o = i * 4; ubData[o] = a; ubData[o + 1] = b; ubData[o + 2] = c; ubData[o + 3] = d; };
+function packUniforms(rtW, rtH) {
+  const B = camBasis();
+  set4(0, rtW, rtH, canvas.width, canvas.height);
+  set4(1, B.pos[0], B.pos[1], B.pos[2], simTime);
+  set4(2, B.f[0], B.f[1], B.f[2], FOV_TAN);
+  set4(3, B.r[0], B.r[1], B.r[2], Math.hypot(...sub3(B.pos, [0.05, 0.45, 0.05])));
+  set4(4, B.u[0], B.u[1], B.u[2], canvas.width / canvas.height);
+  set4(5, jelly.x, jelly.y, jelly.b + 0.0035 * Math.sin(simTime * 1.1), jelly.w);
+  set4(6, plane.propAngle, plane.prop, plane.onWater, 0);
+  const P = planeBasis();
+  set4(7, plane.pos[0], plane.pos[1], plane.pos[2], 1.0);
+  set4(8, P.f[0], P.f[1], P.f[2], 0); set4(9, P.u[0], P.u[1], P.u[2], 0); set4(10, P.r[0], P.r[1], P.r[2], 0);
+  set4(11, ray.p[0], ray.p[1], ray.p[2], ray.yaw); set4(12, ray.pitch, ray.roll, ray.ph, 0);
+  set4(13, turtle.p[0], turtle.p[1], turtle.p[2], turtle.yaw); set4(14, turtle.pitch, 0, turtle.ph, 0);
+  set4(15, ...school.A); set4(16, ...school.B);
+  fish.forEach((f, i) => { set4(17 + i, f.p[0], f.p[1], f.p[2], f.yaw); set4(33 + i, f.pitch, f.wph, f.L, 0); });
+  ripples.forEach((r, i) => set4(49 + i, r[0], r[1], r[2], r[3]));
+  spray.forEach((s, i) => set4(61 + i, s.p[0], s.p[1], s.p[2], s.life > 0 ? s.r0 * Math.sqrt(s.life / s.max) : 0));
+}
+
+/* =====================================================================
+   6. Timetable overlay
+   ===================================================================== */
+const fmt = (s) => { s = Math.max(0, Math.ceil(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+let ttLast = '';
+function updateTimetable() {
+  const S = STAGES[plane.stage];
+  let zh = S.zh, en = S.en;
+  if (S.key === 'circuit' && plane.approach) { zh = '进近'; en = 'ON APPROACH'; }
+  let next;
+  if (plane.stage <= 3) {
+    let rem = plane.dur - plane.t;
+    for (let i = plane.stage + 1; i <= 3; i++) rem += STAGES[i].dur();
+    next = `起飞 DEPARTS IN ${fmt(rem)}`;
+  } else {
+    const n = String(Math.max(1, plane.flight)).padStart(2, '0');
+    next = `第 ${n} 班 · FLIGHT ${n}`;
+  }
+  const key = zh + en + next;
+  if (key !== ttLast) { ttLast = key; $('ttState').innerHTML = `${zh}<small>${en}</small>`; $('ttNext').textContent = next; }
+  $('ttBar').style.width = (clamp(plane.t / plane.dur, 0, 1) * 100).toFixed(1) + '%';
+}
+
+/* =====================================================================
+   7. WebGPU: device, pipelines, render, resize, device-lost
+   ===================================================================== */
+let G = null;
+let rafId = 0;
+let renderScale = 1.0;
+let scaleCeil = 1.5;
+const fixedScale = parseFloat(new URLSearchParams(location.search).get('scale') || '0');   // optional: lock internal resolution (stills)
+if (fixedScale > 0) renderScale = fixedScale;
+
+function cssSize() { return [Math.max(1, canvas.clientWidth || innerWidth), Math.max(1, canvas.clientHeight || innerHeight)]; }
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const [w, h] = cssSize();
+  canvas.width = Math.max(1, Math.round(w * dpr));
+  canvas.height = Math.max(1, Math.round(h * dpr));
+  scaleCeil = fixedScale > 0 ? fixedScale : Math.min(dpr, 1.5);
+  renderScale = Math.min(renderScale, scaleCeil);
+  if (G) ensureTarget();
+}
+function ensureTarget() {
+  const [w, h] = cssSize();
+  const tw = Math.max(16, Math.round(w * renderScale)), th = Math.max(16, Math.round(h * renderScale));
+  if (G.rt && G.rtW === tw && G.rtH === th) return;
+  if (G.rt) G.rt.destroy();
+  G.rt = G.device.createTexture({ size: [tw, th], format: 'rgba16float', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
+  G.rtView = G.rt.createView();
+  G.rtW = tw; G.rtH = th;
+  G.postBG = G.device.createBindGroup({ layout: G.postPipe.getBindGroupLayout(0), entries: [
+    { binding: 0, resource: { buffer: G.ubuf } },
+    { binding: 1, resource: G.rtView },
+    { binding: 2, resource: G.sampler },
+  ] });
+}
+
+async function initGPU() {
+  if (!('gpu' in navigator)) { showFallback('navigator.gpu is not available in this browser.'); return false; }
+  let adapter = null;
+  try { adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }); } catch (e) { /* handled below */ }
+  if (!adapter) { showFallback('No WebGPU adapter could be acquired.'); return false; }
+  const device = await adapter.requestDevice();
+  const context = canvas.getContext('webgpu');
+  const format = navigator.gpu.getPreferredCanvasFormat();
+  context.configure({ device, format, alphaMode: 'opaque' });
+
+  const sceneMod = device.createShaderModule({ label: 'atoll-scene', code: buildSceneWGSL() });
+  const postMod = device.createShaderModule({ label: 'atoll-post', code: WGSL_POST });
+  for (const [m, name] of [[sceneMod, 'scene'], [postMod, 'post']]) {
+    const info = await m.getCompilationInfo();
+    const errs = info.messages.filter((x) => x.type === 'error');
+    if (errs.length) {
+      console.error(errs);
+      showFallback(`WGSL (${name}) ` + errs.map((e) => `${e.lineNum}:${e.linePos} ${e.message}`).join(' | '));
+      return false;
+    }
+  }
+  let scenePipe, postPipe;
+  try {
+    [scenePipe, postPipe] = await Promise.all([
+      device.createRenderPipelineAsync({ layout: 'auto', vertex: { module: sceneMod, entryPoint: 'vs' },
+        fragment: { module: sceneMod, entryPoint: 'fsScene', targets: [{ format: 'rgba16float' }] }, primitive: { topology: 'triangle-list' } }),
+      device.createRenderPipelineAsync({ layout: 'auto', vertex: { module: postMod, entryPoint: 'vs' },
+        fragment: { module: postMod, entryPoint: 'fsPost', targets: [{ format }] }, primitive: { topology: 'triangle-list' } }),
+    ]);
+  } catch (e) { showFallback('Pipeline creation failed: ' + (e && e.message)); return false; }
+
+  const ubuf = device.createBuffer({ size: ubData.byteLength, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+  const sampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear', addressModeU: 'clamp-to-edge', addressModeV: 'clamp-to-edge' });
+  G = { device, context, format, scenePipe, postPipe, ubuf, sampler, rt: null, rtW: 0, rtH: 0 };
+  G.sceneBG = device.createBindGroup({ layout: scenePipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: ubuf } }] });
+  device.addEventListener('uncapturederror', (ev) => console.error('WebGPU:', ev.error && ev.error.message));
+  device.lost.then((info) => {
+    console.warn('WebGPU device lost:', info.message);
+    cancelAnimationFrame(rafId);
+    const was = G; G = null;
+    if (was && info.reason !== 'destroyed') setTimeout(start, 600);
+    else if (info.reason !== 'destroyed') showFallback('The WebGPU device was lost: ' + info.message);
+  });
+  resize();
+  ensureTarget();
+  return true;
+}
+
+function render() {
+  const enc = G.device.createCommandEncoder();
+  const p1 = enc.beginRenderPass({ colorAttachments: [{ view: G.rtView, loadOp: 'clear', storeOp: 'store', clearValue: { r: 0, g: 0, b: 0, a: 0 } }] });
+  p1.setPipeline(G.scenePipe); p1.setBindGroup(0, G.sceneBG); p1.draw(3); p1.end();
+  const p2 = enc.beginRenderPass({ colorAttachments: [{ view: G.context.getCurrentTexture().createView(), loadOp: 'clear', storeOp: 'store', clearValue: { r: 0.8, g: 0.78, b: 0.74, a: 1 } }] });
+  p2.setPipeline(G.postPipe); p2.setBindGroup(0, G.postBG); p2.draw(3); p2.end();
+  G.device.queue.submit([enc.finish()]);
+}
+
+// adaptive internal resolution keeps the raymarcher near 60 fps
+const perf = { acc: 0, n: 0, settle: 0 };
+function adapt(dtMs) {
+  perf.acc += dtMs; perf.n++;
+  if (perf.n < 45) return;
+  const avg = perf.acc / perf.n; perf.acc = 0; perf.n = 0;
+  if (perf.settle > 0 || fixedScale) { perf.settle = Math.max(0, perf.settle - 1); return; }
+  let s = renderScale;
+  if (avg > 21) { s = Math.max(0.42, s * 0.84); scaleCeil = Math.min(scaleCeil, renderScale * 0.98); }
+  else if (avg < 17.4 && s < scaleCeil) s = Math.min(scaleCeil, s * 1.07);
+  if (Math.abs(s - renderScale) > 1e-3) { renderScale = s; ensureTarget(); perf.settle = 1; }
+}
+
+let last = 0, firstFrame = true;
+function frame(now) {
+  rafId = requestAnimationFrame(frame);
+  if (!G) return;
+  const rawMs = last ? now - last : 16.7;
+  last = now;
+  const dt = Math.min(rawMs / 1000, 0.05);
+  simTime += dt;
+  updatePlane(dt, simTime);
+  updateSpray(dt);
+  updateJelly(dt);
+  updateReef(dt, simTime);
+  updateCamera(dt);
+  packUniforms(G.rtW, G.rtH);
+  G.device.queue.writeBuffer(G.ubuf, 0, ubData);
+  render();
+  updateTimetable();
+  if (firstFrame) { firstFrame = false; $('loading').classList.add('gone'); }
+  else adapt(rawMs);
+}
+
+async function start() {
+  let ok = false;
+  try { ok = await initGPU(); } catch (e) { console.error(e); showFallback('WebGPU initialisation failed: ' + (e && e.message)); }
+  if (!ok) return;
+  last = 0;
+  rafId = requestAnimationFrame(frame);
+}
+
+window.addEventListener('resize', resize);
+(function watchDpr() {
+  // re-run sizing when devicePixelRatio changes (e.g. moving between displays)
+  if (!window.matchMedia) return;
+  try { matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`).addEventListener('change', () => { resize(); watchDpr(); }, { once: true }); } catch (e) { /* older engines */ }
+})();
+
+// optional deterministic preview hooks: ?t=SECONDS fast-forwards the timetable
+const qs = new URLSearchParams(location.search);
+enterStage(0);
+updateReef(0.016, 0);
+const ff = parseFloat(qs.get('t') || '0');
+if (ff > 0) { for (let s = 0; s < ff; s += 1 / 30) { simTime += 1 / 30; updatePlane(1 / 30, simTime); updateSpray(1 / 30); updateJelly(1 / 30); updateReef(1 / 30, simTime); } }
+start();
+})();
+</script>
+</body>
+</html>
