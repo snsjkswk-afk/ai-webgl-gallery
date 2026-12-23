@@ -1,9 +1,9 @@
 # AI 实时三维作品集 · WebGL Gallery
 
-四个**单文件 HTML** 实时三维场景，全部为纯前端实现：不用构建、不用装依赖，下载后双击就能打开。
+六个**单文件 HTML** 实时三维场景，全部为纯前端实现：不用构建、不用装依赖，下载后双击就能打开。
 
-- **渲染方式**：WebGL2 自研管线 / three.js / WebGPU + WGSL —— 四种不同的技术路线
-- **交互方式**：键鼠 + 触屏，均支持移动端
+- **渲染方式**：WebGL2 自研管线 / three.js / WebGPU + WGSL
+- **交互方式**：各作品的键鼠和触屏操作见下方说明
 - **部署方式**：静态托管即可（GitHub Pages / 任意静态服务器）
 
 > 打开 [`gallery.html`](gallery.html) 可以在卡片式导航页里挑作品。
@@ -18,6 +18,8 @@
 | 02 | **星湖 · 3D 动漫世界**<br>Star Lake · Anime World | three.js（内联打包，单文件离线可跑） | 691 KB | [`anime-world.html`](anime-world.html) |
 | 03 | **澄湾水岸 · 景观三维演示**<br>Clearwater Shore · Landscape Study | three.js r128（CDN 加载） | 83 KB | [`clearwater-landscape.html`](clearwater-landscape.html) |
 | 04 | **环礁果冻 · 材质研究**<br>Atoll Jelly · Material Studies | WebGPU + WGSL | 74 KB | [`环礁果冻-Atoll-Jelly.html`](环礁果冻-Atoll-Jelly.html) |
+| 05 | **风车谷**<br>Windmill Vale | three.js（内联，可离线运行） | 1.26 MB | [`windmill-vale.html`](windmill-vale.html) |
+| 06 | **鹈鹕环岛骑行**<br>Pelican Island Ride | three.js（内联，可离线运行） | 746 KB | [`pelican-3d.html`](pelican-3d.html) |
 
 ---
 
@@ -104,6 +106,28 @@ three.js 已内联进 HTML 文件，**断网也能打开**。
 
 ---
 
+## 05 · 风车谷
+
+[在线体验风车谷](https://snsjkswk-afk.github.io/ai-webgl-gallery/windmill-vale.html) · [查看源码](windmill-vale.html)
+
+沿山谷小路走近风车，推门进屋，或切换到自由视角俯瞰山谷。点击「去看晚霞」就能跳到黄昏。
+
+- `W` `A` `S` `D` 移动，`Shift` 奔跑，`空格` 跳跃，靠近门按 `E` 开关门。
+- `C` 切换跟随和自由视角，`V` 切换角色外观，`T` 暂停或恢复时间流逝。
+
+---
+
+## 06 · 鹈鹕环岛骑行
+
+[在线体验鹈鹕环岛骑行](https://snsjkswk-afk.github.io/ai-webgl-gallery/pelican-3d.html) · [查看源码](pelican-3d.html)
+
+跟着白鹈鹕骑车穿过木桥和海边小镇。过弯时它会压低身体，下坡时会停下脚踏，顺坡滑行。
+
+- 拖动画面环顾四周，用相机按钮切换跟拍、低机位、第一视角和航拍。
+- 调整车速和时段，试试按车铃、喂鱼或让鹈鹕展开翅膀。
+
+---
+
 ## 本地运行
 
 方式一：直接双击 HTML 文件。
@@ -129,6 +153,8 @@ npx serve .
 ├── anime-world.html              # 02 星湖 · 3D 动漫世界
 ├── clearwater-landscape.html     # 03 澄湾水岸 · 景观三维演示
 ├── 环礁果冻-Atoll-Jelly.html      # 04 环礁果冻 · 材质研究（需 WebGPU）
+├── windmill-vale.html            # 05 风车谷
+├── pelican-3d.html               # 06 鹈鹕环岛骑行
 ├── screenshots/                  # README 预览图
 ├── README.md
 └── LICENSE
@@ -143,6 +169,8 @@ npx serve .
 - 02 星湖动漫世界：https://snsjkswk-afk.github.io/ai-webgl-gallery/anime-world.html
 - 03 澄湾水岸：https://snsjkswk-afk.github.io/ai-webgl-gallery/clearwater-landscape.html
 - 04 环礁果冻：https://snsjkswk-afk.github.io/ai-webgl-gallery/%E7%8E%AF%E7%A4%81%E6%9E%9C%E5%86%BB-Atoll-Jelly.html
+- 05 风车谷：https://snsjkswk-afk.github.io/ai-webgl-gallery/windmill-vale.html
+- 06 鹈鹕环岛骑行：https://snsjkswk-afk.github.io/ai-webgl-gallery/pelican-3d.html
 
 ## 说明
 
