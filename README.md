@@ -1,8 +1,8 @@
-# AI 实时三维作品集 · WebGL Gallery
+# AI 三维作品集 · WebGL & Blender
 
-六个**单文件 HTML** 实时三维场景，全部为纯前端实现：不用构建、不用装依赖，下载后双击就能打开。
+六个可在浏览器中直接运行的三维场景，以及一件带有可编辑工程和动画的 Blender 产品设计作品。
 
-- **渲染方式**：WebGL2 自研管线 / three.js / WebGPU + WGSL
+- **渲染方式**：WebGL2 自研管线 / three.js / WebGPU + WGSL / Blender Cycles + Workbench
 - **交互方式**：各作品的键鼠和触屏操作见下方说明
 - **部署方式**：静态托管即可（GitHub Pages / 任意静态服务器）
 
@@ -20,6 +20,7 @@
 | 04 | **环礁果冻 · 材质研究**<br>Atoll Jelly · Material Studies | WebGPU + WGSL | 74 KB | [`环礁果冻-Atoll-Jelly.html`](环礁果冻-Atoll-Jelly.html) |
 | 05 | **风车谷**<br>Windmill Vale | three.js（内联，可离线运行） | 1.26 MB | [`windmill-vale.html`](windmill-vale.html) |
 | 06 | **鹈鹕环岛骑行**<br>Pelican Island Ride | three.js（内联，可离线运行） | 746 KB | [`pelican-3d.html`](pelican-3d.html) |
+| 07 | **TALA · 开卷录音机**<br>FT-07 · Field Recorder | Blender 5.3.1 + Python | 工程 391 KB | [在线展示](https://snsjkswk-afk.github.io/ai-webgl-gallery/tala/) · [工程和源码](tala/) |
 
 ---
 
@@ -128,7 +129,21 @@ three.js 已内联进 HTML 文件，**断网也能打开**。
 
 ---
 
+## 07 · TALA 开卷录音机
+
+[在线展示](https://snsjkswk-afk.github.io/ai-webgl-gallery/tala/) · [下载 Blender 工程](https://raw.githubusercontent.com/snsjkswk-afk/ai-webgl-gallery/main/tala/out/TALA.blend) · [动画预览](tala/out/TALA_motion.mp4) · [脚本和调优记录](tala/)
+
+<a href="https://snsjkswk-afk.github.io/ai-webgl-gallery/tala/"><img src="tala/out/TALA.jpg" width="560" alt="TALA FT-07 双盘开卷录音机"></a>
+
+观察两只卷盘的橙色标线。六秒内，左盘转三圈，右盘转四圈。打开工程按空格播放，暂停后按 F12 查看 Cycles 渲染效果。
+
+---
+
 ## 本地运行
+
+第 07 件作品可以直接打开 [tala/index.html](tala/index.html) 查看图片和视频。请保留旁边的 `out` 目录。编辑模型请用 Blender 打开 `tala/out/TALA.blend`。
+
+以下方式适用于前六个网页场景。
 
 方式一：直接双击 HTML 文件。
 
@@ -155,6 +170,7 @@ npx serve .
 ├── 环礁果冻-Atoll-Jelly.html      # 04 环礁果冻 · 材质研究（需 WebGPU）
 ├── windmill-vale.html            # 05 风车谷
 ├── pelican-3d.html               # 06 鹈鹕环岛骑行
+├── tala/                         # 07 TALA 工程、动画、渲染和脚本
 ├── screenshots/                  # README 预览图
 ├── README.md
 └── LICENSE
@@ -171,10 +187,11 @@ npx serve .
 - 04 环礁果冻：https://snsjkswk-afk.github.io/ai-webgl-gallery/%E7%8E%AF%E7%A4%81%E6%9E%9C%E5%86%BB-Atoll-Jelly.html
 - 05 风车谷：https://snsjkswk-afk.github.io/ai-webgl-gallery/windmill-vale.html
 - 06 鹈鹕环岛骑行：https://snsjkswk-afk.github.io/ai-webgl-gallery/pelican-3d.html
+- 07 TALA 开卷录音机：https://snsjkswk-afk.github.io/ai-webgl-gallery/tala/
 
 ## 说明
 
-- 所有作品为个人实验/演示性质，代码即页面，欢迎阅读、参考实现思路。
+- 所有作品供个人实验和演示，欢迎阅读代码、参考实现思路。
 - 01–03 的预览图由无头 Chrome 的 SwiftShader 软件渲染生成，真实显卡下画质与帧率更好；04 的两张为实机运行截图。
 - 除「澄湾水岸」外均无外部依赖，可离线运行。
 

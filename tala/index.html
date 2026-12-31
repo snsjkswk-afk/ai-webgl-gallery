@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TALA FT-07 · 开卷录音机</title>
+<meta name="description" content="一台复古双盘录音机的 Blender 产品设计练习。观看 6 秒机械动画，检查仪表细节，或下载可编辑工程。">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--dark:#103332;--orange:#af3818;--line:#c8cec3}
+body{margin:0;background:#f4f2eb;color:var(--dark);font:16px/1.75 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1340px;margin:auto;padding:0 clamp(20px,5vw,75px)}
+nav,footer,.row{display:flex;gap:16px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+nav,footer{padding:21px 0;font-size:14px}
+nav{border-bottom:1px solid var(--line)}
+a{color:inherit;text-underline-offset:5px}
+nav a{text-decoration:none}
+a:hover{text-decoration:underline}
+small,.label,dt{font:600 12px/1.6 ui-monospace,Consolas,monospace;letter-spacing:.1em}
+.label,dt{color:var(--orange)}
+section{display:grid;grid-template-columns: .85fr 1.25fr;gap:clamp(30px,6vw,94px);align-items:center;padding:clamp(35px,5vw,85px) 0;border-bottom:1px solid var(--line)}
+h1{font:900 clamp(78px,10vw,152px)/.93 Arial,sans-serif;letter-spacing:-.07em;margin:.18em 0 .1em -.045em}
+h2{font-size:clamp(26px,3vw,40px);line-height:1.26;margin:12px 0}
+p{color:#405955;max-width:39em;margin:18px 0 28px}
+figure{margin:0;min-width:0}
+img,video{width:100%;height:auto;display:block}
+video{background:#213638;aspect-ratio:1}
+figcaption{padding:10px 0 0;font-size:13px}
+.btn{display:inline-block;background:var(--dark);padding:11px 21px;color:#fff;text-decoration:none}
+.btn:hover{background:#1d5551}
+.links{display:flex;gap:22px;align-items:center;flex-wrap:wrap;font-size:15px}
+.motion{grid-template-columns:1.08fr 1fr}
+dl{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);padding-top:16px}
+dd{margin:0;font-size:23px;font-weight:600}
+.closeup{display:block}
+.closeup h2{margin:14px 0 30px}
+footer{color:#405955}
+@media(max-width:740px){section,.motion{grid-template-columns:1fr}.motion figure{order:2}nav small{font-size:10px}figcaption{padding-top:6px}h1{font-size:26vw}}
+</style>
+</head>
+<body>
+<main>
+<nav><a href="../gallery.html">← 作品导航</a><small>07 / BLENDER STUDIES</small></nav>
+<section>
+<div>
+<span class="label">FT–07 &nbsp; / &nbsp; STEREO FIELD RECORDER</span>
+<h1>TALA</h1>
+<h2>开卷录音机</h2>
+<p>暖白色机身托起两只铝制卷盘。橙红色标线跟着卷盘旋转，和面板左下角的录音键相呼应。</p>
+<div class="links"><a class="btn" href="#motion">▶ 观看动画</a><a href="out/TALA.blend" download>下载 Blender 工程 ↓</a></div>
+</div>
+<figure>
+<a href="out/TALA.jpg"><img src="out/TALA.jpg" width="2160" height="2160" alt="TALA 开卷录音机，银色双盘、深绿色搪瓷面板与暖色双表头"></a>
+<figcaption class="row"><small>01 / COVER</small><a href="out/TALA.jpg">查看原尺寸 · 2160 × 2160</a></figcaption>
+</figure>
+</section>
+<section class="motion" id="motion">
+<figure>
+<video controls loop muted playsinline preload="metadata" aria-label="双盘与表针运动演示，无声"><source src="out/TALA_motion.mp4" type="video/mp4">请下载 MP4 观看。</video>
+<figcaption class="row"><small>02 / WORKBENCH</small><a href="out/TALA_motion.mp4" download>下载无声预览 · MP4</a></figcaption>
+</figure>
+<div>
+<span class="label">24 FPS &nbsp; / &nbsp; 144 FRAMES</span>
+<h2>观察两盘的转速差</h2>
+<p>沿着橙色标线看，左盘每两秒转一圈，右盘只需要一秒半。六秒后，两组标线同时回到起点。表针用关键帧模拟电平变化。</p>
+<dl><div><dt>SUPPLY</dt><dd>左盘 · 3 圈</dd></div><div><dt>TAKE-UP</dt><dd>右盘 · 4 圈</dd></div></dl>
+</div>
+</section>
+<section class="closeup">
+<span class="label">03 / CYCLES &nbsp; · &nbsp; FRAME 049</span>
+<h2>把焦点放在电平表上</h2>
+<a href="out/TALA_detail.jpg"><img loading="lazy" src="out/TALA_detail.jpg" width="1920" height="1080" alt="仪表近景，可见两根指针、刻度与滚花旋钮"></a>
+<p>降低表盘的自发光强度、加宽表针后，暖光里也能看清指针落在哪段刻度上。</p>
+<div class="links"><a href="out/TALA_detail.jpg">查看原尺寸 · 1920 × 1080</a><a href="https://github.com/snsjkswk-afk/ai-webgl-gallery/tree/main/tala">查看建模脚本和使用说明 ↗</a></div>
+</section>
+<footer><span>Blender 5.3.1 · Codex 辅助建模与调优</span><a href="#">返回顶部 ↑</a></footer>
+</main>
+</body>
+</html>
