@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c0f">
-<meta name="description" content="六个实时三维场景与一件 Blender 作品，含 TALA 开卷录音机模型和循环动画。">
-<title>作品导航 · WebGL 与 Blender</title>
+<meta name="description" content="TALA 开卷录音机与 MA 潮汐廊两件 Blender 作品，以及六个可在浏览器体验的实时三维场景。">
+<title>作品导航 · Blender 与 WebGL</title>
 <style>
   :root{
     color-scheme: dark;
@@ -45,7 +45,7 @@
   .meta b{display:block;font:700 22px/1.1 var(--display);color:var(--ink)}
   .meta span{font-size:11px;letter-spacing:.16em;color:var(--muted);text-transform:uppercase}
 
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:clamp(16px,2.2vw,26px);margin-top:clamp(26px,4vw,44px)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:clamp(16px,2.2vw,26px);margin-top:clamp(26px,4vw,44px)}
 
   .card{
     position:relative;display:flex;flex-direction:column;overflow:hidden;
@@ -75,6 +75,14 @@
   footer{margin-top:clamp(32px,5vw,56px);padding-top:22px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px 26px;justify-content:space-between;color:var(--muted);font-size:12.5px}
   footer code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;color:var(--ink);background:rgba(255,255,255,.07);padding:2px 6px;border-radius:5px}
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+  .section-title{display:flex;align-items:center;gap:14px;margin:32px 0 15px;font-size:18px;letter-spacing:.04em}
+  .section-title::before{content:"";height:15px;width:3px;background:var(--accent)}
+  .grid{margin-top:0}
+  .featured{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .featured .shot{aspect-ratio:16/9}
+  .featured .shot::after{background:linear-gradient(180deg,transparent 63%,rgba(11,12,15,.7))}
+  .featured .idx{mix-blend-mode:normal;background:#101318df;color:#fff;padding:6px 9px;opacity:1;border-radius:6px}
+  @media(max-width:680px){.featured{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -83,22 +91,56 @@
 <div class="wrap">
   <header class="top">
     <div>
-      <span class="eyebrow">WebGL &amp; Blender</span>
+      <span class="eyebrow">Blender &amp; WebGL</span>
       <h1>作品导航<em>.</em></h1>
-      <p class="lede">六个实时三维场景，一台双盘开卷录音机。可以在线体验场景、观看动画，或下载 Blender 工程。</p>
+      <p class="lede">从双盘录音机的机械运动到潮汐廊的日落光影。可下载两套 Blender 工程，也可直接浏览六个实时三维场景。</p>
     </div>
     <div class="meta">
-      <div><b>07</b><span>作品</span></div>
-      <div><b>WebGL2</b><span>主渲染</span></div>
-      <div><b>Blender</b><span>产品动画</span></div>
+      <div><b>08</b><span>作品</span></div>
+      <div><b>02</b><span>Blender 工程</span></div>
+      <div><b>06</b><span>网页场景</span></div>
     </div>
   </header>
 
-  <main class="grid">
-
+  <main>
+  <section aria-labelledby="blender">
+    <h2 class="section-title" id="blender">Blender 作品</h2>
+    <div class="grid featured">
     <article class="card">
       <div class="shot">
         <span class="idx">01</span>
+        <img src="tala/out/TALA_detail.jpg" width="1920" height="1080" alt="TALA 暖色电平表与机械按键特写">
+        <div class="tags"><span>Blender</span><span>Cycles</span><span>6 秒循环</span></div>
+      </div>
+      <div class="body">
+        <h2>TALA 开卷录音机<small>FT-07 · Field Recorder</small></h2>
+        <p>跟着橙红色标线看两只卷盘以不同的速度旋转。查看仪表特写，或下载工程拆解传动与表针动画。</p>
+        <span class="go">查看作品</span>
+      </div>
+      <a class="stretch" href="tala/index.html" aria-label="查看 TALA 开卷录音机"></a>
+    </article>
+
+    <article class="card">
+      <div class="shot">
+        <span class="idx">02</span>
+        <img src="ma/out/MA.jpg" width="2048" height="1152" alt="潮汐廊中轴视角，圆形开口前的朱红漆球倒映在水面上">
+        <div class="tags"><span>Blender</span><span>Cycles</span><span>建筑光影</span></div>
+      </div>
+      <div class="body">
+        <h2>MA 潮汐廊<small>MA · Interval</small></h2>
+        <p>从中轴走到台阶旁，观察朱红漆球、圆洞和落日怎样错开。对照两个机位的水面倒影与高光。</p>
+        <span class="go">查看作品</span>
+      </div>
+      <a class="stretch" href="ma/index.html" aria-label="查看 MA 潮汐廊"></a>
+    </article>
+    </div>
+  </section>
+  <section aria-labelledby="web">
+    <h2 class="section-title" id="web">实时三维场景</h2>
+    <div class="grid">
+    <article class="card">
+      <div class="shot">
+        <span class="idx">03</span>
         <img src="screenshots/ember-ring.png" alt="余烬环线：雨夜赛道上的赛车尾灯" loading="lazy" width="1440" height="900">
         <div class="tags"><span>WebGL2</span><span>自研渲染管线</span><span>驾驶操控</span></div>
       </div>
@@ -112,7 +154,7 @@
 
     <article class="card">
       <div class="shot">
-        <span class="idx">02</span>
+        <span class="idx">04</span>
         <img src="screenshots/anime-world.png" alt="星湖动漫世界：极光下的木栈桥与湖面" loading="lazy" width="1440" height="900">
         <div class="tags"><span>three.js</span><span>可漫步</span><span>动漫夜景</span></div>
       </div>
@@ -126,7 +168,7 @@
 
     <article class="card">
       <div class="shot">
-        <span class="idx">03</span>
+        <span class="idx">05</span>
         <img src="screenshots/clearwater-landscape.png" alt="澄湾水岸：居住庭院与滨水公园鸟瞰" loading="lazy" width="1440" height="900">
         <div class="tags"><span>three.js r128</span><span>景观方案</span><span>节点导览</span></div>
       </div>
@@ -140,7 +182,7 @@
 
     <article class="card">
       <div class="shot">
-        <span class="idx">04</span>
+        <span class="idx">06</span>
         <img src="screenshots/atoll-jelly-1.jpg" alt="环礁果冻：明胶块中的环礁、栈桥与水上飞机" loading="lazy" width="1080" height="596">
         <div class="tags"><span>WebGPU</span><span>WGSL</span><span>材质研究</span></div>
       </div>
@@ -154,7 +196,7 @@
 
     <article class="card">
       <div class="shot">
-        <span class="idx">05</span>
+        <span class="idx">07</span>
         <svg viewBox="0 0 320 200" width="100%" height="100%" role="img" aria-label="风车谷插画">
           <defs><linearGradient id="sky0" x2="0" y2="1"><stop stop-color="#68bfe8"/><stop offset=".65" stop-color="#ffe7ac"/></linearGradient></defs>
           <rect width="320" height="200" fill="url(#sky0)"/><circle cx="250" cy="61" r="31" fill="#fff4c5"/>
@@ -172,7 +214,7 @@
 
     <article class="card">
       <div class="shot">
-        <span class="idx">06</span>
+        <span class="idx">08</span>
         <svg viewBox="0 0 320 200" width="100%" height="100%" role="img" aria-label="鹈鹕环岛骑行插画">
           <defs><linearGradient id="sky1" x2="0" y2="1"><stop stop-color="#ff937a"/><stop offset=".65" stop-color="#ffe7ac"/></linearGradient></defs>
           <rect width="320" height="200" fill="url(#sky1)"/><circle cx="250" cy="61" r="31" fill="#fff4c5"/>
@@ -187,25 +229,12 @@
       </div>
       <a class="stretch" href="pelican-3d.html" aria-label="进入鹈鹕环岛骑行"></a>
     </article>
-
-    <article class="card">
-      <div class="shot">
-        <span class="idx">07</span>
-        <img src="tala/out/TALA_detail.jpg" loading="lazy" alt="TALA 暖色电平表与机械按键特写">
-        <div class="tags"><span>Blender</span><span>Cycles</span><span>6 秒循环</span></div>
-      </div>
-      <div class="body">
-        <h2>TALA 开卷录音机<small>FT-07 · Field Recorder</small></h2>
-        <p>跟着橙红色标线看两只卷盘以不同的速度旋转。查看仪表特写，或下载工程拆解传动与表针动画。</p>
-        <span class="go">查看作品</span>
-      </div>
-      <a class="stretch" href="tala/index.html" aria-label="查看 TALA 开卷录音机"></a>
-    </article>
-
+    </div>
+  </section>
   </main>
 
   <footer>
-    <span>前六件作品均为单文件 HTML，可直接打开。<code>澄湾水岸</code> 需联网加载 three.js r128。</span>
+    <span>03–08 为单文件 HTML，可直接打开。<code>澄湾水岸</code> 需联网加载 three.js r128。</span>
     <span>环礁果冻需要支持 WebGPU 的浏览器（新版 Chrome / Edge / Safari）。</span>
   </footer>
 </div>

@@ -1,30 +1,45 @@
-# AI 三维作品集 · WebGL & Blender
+# 三维作品集 · Blender & WebGL
 
-六个可在浏览器中直接运行的三维场景，以及一件带有可编辑工程和动画的 Blender 产品设计作品。
+[打开作品导航](https://snsjkswk-afk.github.io/ai-webgl-gallery/gallery.html) · [TALA 开卷录音机](https://snsjkswk-afk.github.io/ai-webgl-gallery/tala/) · [MA 潮汐廊](https://snsjkswk-afk.github.io/ai-webgl-gallery/ma/)
 
-- **渲染方式**：WebGL2 自研管线 / three.js / WebGPU + WGSL / Blender Cycles + Workbench
-- **交互方式**：各作品的键鼠和触屏操作见下方说明
-- **部署方式**：静态托管即可（GitHub Pages / 任意静态服务器）
-
-> 打开 [`gallery.html`](gallery.html) 可以在卡片式导航页里挑作品。
-
----
+两件 Blender 作品提供可编辑工程、建模脚本和高清渲染图。其余六个实时三维场景可直接在浏览器中体验。
 
 ## 作品一览
 
-| # | 作品 | 技术栈 | 体积 | 直接打开 |
-|---|------|--------|------|----------|
-| 01 | **余烬环线 · 潮汐夜赛**<br>Ember Ring · Tidal Night Run | WebGL2 + GLSL ES 3.00，自研渲染管线 | 181 KB | [`index.html`](index.html) |
-| 02 | **星湖 · 3D 动漫世界**<br>Star Lake · Anime World | three.js（内联打包，单文件离线可跑） | 691 KB | [`anime-world.html`](anime-world.html) |
-| 03 | **澄湾水岸 · 景观三维演示**<br>Clearwater Shore · Landscape Study | three.js r128（CDN 加载） | 83 KB | [`clearwater-landscape.html`](clearwater-landscape.html) |
-| 04 | **环礁果冻 · 材质研究**<br>Atoll Jelly · Material Studies | WebGPU + WGSL | 74 KB | [`环礁果冻-Atoll-Jelly.html`](环礁果冻-Atoll-Jelly.html) |
-| 05 | **风车谷**<br>Windmill Vale | three.js（内联，可离线运行） | 1.26 MB | [`windmill-vale.html`](windmill-vale.html) |
-| 06 | **鹈鹕环岛骑行**<br>Pelican Island Ride | three.js（内联，可离线运行） | 746 KB | [`pelican-3d.html`](pelican-3d.html) |
-| 07 | **TALA · 开卷录音机**<br>FT-07 · Field Recorder | Blender 5.3.1 + Python | 工程 391 KB | [在线展示](https://snsjkswk-afk.github.io/ai-webgl-gallery/tala/) · [工程和源码](tala/) |
+| # | 作品 | 技术栈 | 体积 | 入口 |
+|---|------|--------|------|------|
+| 01 | **TALA · 开卷录音机**<br>FT-07 · Field Recorder | Blender 5.3.1 + Python | 工程 391 KB | [在线展示](https://snsjkswk-afk.github.io/ai-webgl-gallery/tala/) · [工程和源码](tala/) |
+| 02 | **MA · 潮汐廊**<br>Interval · Architectural Light | Blender 5.3.1 + Python | 工程 635 KB | [在线展示](https://snsjkswk-afk.github.io/ai-webgl-gallery/ma/) · [工程和源码](ma/) |
+| 03 | **余烬环线 · 潮汐夜赛**<br>Ember Ring · Tidal Night Run | WebGL2 + GLSL ES 3.00，自研渲染管线 | 181 KB | [`index.html`](index.html) |
+| 04 | **星湖 · 3D 动漫世界**<br>Star Lake · Anime World | three.js（内联打包，单文件离线可跑） | 691 KB | [`anime-world.html`](anime-world.html) |
+| 05 | **澄湾水岸 · 景观三维演示**<br>Clearwater Shore · Landscape Study | three.js r128（CDN 加载） | 83 KB | [`clearwater-landscape.html`](clearwater-landscape.html) |
+| 06 | **环礁果冻 · 材质研究**<br>Atoll Jelly · Material Studies | WebGPU + WGSL | 74 KB | [`环礁果冻-Atoll-Jelly.html`](环礁果冻-Atoll-Jelly.html) |
+| 07 | **风车谷**<br>Windmill Vale | three.js（内联，可离线运行） | 1.26 MB | [`windmill-vale.html`](windmill-vale.html) |
+| 08 | **鹈鹕环岛骑行**<br>Pelican Island Ride | three.js（内联，可离线运行） | 746 KB | [`pelican-3d.html`](pelican-3d.html) |
 
 ---
 
-## 01 · 余烬环线 · 潮汐夜赛
+## 01 · TALA 开卷录音机
+
+[在线展示](https://snsjkswk-afk.github.io/ai-webgl-gallery/tala/) · [下载 Blender 工程](https://raw.githubusercontent.com/snsjkswk-afk/ai-webgl-gallery/main/tala/out/TALA.blend) · [动画预览](tala/out/TALA_motion.mp4) · [脚本和调优记录](tala/)
+
+<a href="https://snsjkswk-afk.github.io/ai-webgl-gallery/tala/"><img src="tala/out/TALA.jpg" width="560" alt="TALA FT-07 双盘开卷录音机"></a>
+
+观察两只卷盘的橙色标线。六秒内，左盘转三圈，右盘转四圈。打开工程按空格播放，暂停后按 F12 查看 Cycles 渲染效果。
+
+---
+
+## 02 · MA 潮汐廊
+
+[在线展示](https://snsjkswk-afk.github.io/ai-webgl-gallery/ma/) · [下载 Blender 工程](https://raw.githubusercontent.com/snsjkswk-afk/ai-webgl-gallery/main/ma/out/MA.blend) · [侧机位渲染](ma/out/MA_detail.jpg) · [建模脚本和机位说明](ma/)
+
+[![MA 潮汐廊中轴机位](ma/out/MA.jpg)](https://snsjkswk-afk.github.io/ai-webgl-gallery/ma/)
+
+32 mm 中轴视角展示柱廊、圆洞与水面倒影。换到 49 mm 侧机位，可以近看漆球表面的高光和水上的涟漪。
+
+---
+
+## 03 · 余烬环线 · 潮汐夜赛
 
 ![余烬环线](screenshots/ember-ring.png)
 
@@ -45,7 +60,7 @@
 
 ---
 
-## 02 · 星湖 · 3D 动漫世界
+## 04 · 星湖 · 3D 动漫世界
 
 ![星湖动漫世界](screenshots/anime-world.png)
 
@@ -68,7 +83,7 @@ three.js 已内联进 HTML 文件，**断网也能打开**。
 
 ---
 
-## 03 · 澄湾水岸 · 景观三维演示
+## 05 · 澄湾水岸 · 景观三维演示
 
 ![澄湾水岸](screenshots/clearwater-landscape.png)
 
@@ -84,7 +99,7 @@ three.js 已内联进 HTML 文件，**断网也能打开**。
 
 ---
 
-## 04 · 环礁果冻 · 材质研究
+## 06 · 环礁果冻 · 材质研究
 
 <table>
 <tr>
@@ -107,7 +122,7 @@ three.js 已内联进 HTML 文件，**断网也能打开**。
 
 ---
 
-## 05 · 风车谷
+## 07 · 风车谷
 
 [在线体验风车谷](https://snsjkswk-afk.github.io/ai-webgl-gallery/windmill-vale.html) · [查看源码](windmill-vale.html)
 
@@ -118,7 +133,7 @@ three.js 已内联进 HTML 文件，**断网也能打开**。
 
 ---
 
-## 06 · 鹈鹕环岛骑行
+## 08 · 鹈鹕环岛骑行
 
 [在线体验鹈鹕环岛骑行](https://snsjkswk-afk.github.io/ai-webgl-gallery/pelican-3d.html) · [查看源码](pelican-3d.html)
 
@@ -129,48 +144,28 @@ three.js 已内联进 HTML 文件，**断网也能打开**。
 
 ---
 
-## 07 · TALA 开卷录音机
-
-[在线展示](https://snsjkswk-afk.github.io/ai-webgl-gallery/tala/) · [下载 Blender 工程](https://raw.githubusercontent.com/snsjkswk-afk/ai-webgl-gallery/main/tala/out/TALA.blend) · [动画预览](tala/out/TALA_motion.mp4) · [脚本和调优记录](tala/)
-
-<a href="https://snsjkswk-afk.github.io/ai-webgl-gallery/tala/"><img src="tala/out/TALA.jpg" width="560" alt="TALA FT-07 双盘开卷录音机"></a>
-
-观察两只卷盘的橙色标线。六秒内，左盘转三圈，右盘转四圈。打开工程按空格播放，暂停后按 F12 查看 Cycles 渲染效果。
-
----
-
 ## 本地运行
 
-第 07 件作品可以直接打开 [tala/index.html](tala/index.html) 查看图片和视频。请保留旁边的 `out` 目录。编辑模型请用 Blender 打开 `tala/out/TALA.blend`。
+- **01 与 02** 先保留作品目录下的 `out` 文件夹，再打开 [tala/index.html](tala/index.html) 或 [ma/index.html](ma/index.html)。用 Blender 5.3.1 打开对应的 `.blend` 文件即可编辑。
+- **03 至 08** 可直接双击 HTML 文件，也可以在仓库根目录运行以下命令，打开 <http://localhost:8000/gallery.html>。
 
-以下方式适用于前六个网页场景。
-
-方式一：直接双击 HTML 文件。
-
-方式二（推荐，行为更接近线上）：
-
-```bash
-# 任选其一
+```sh
 python -m http.server 8000
-npx serve .
 ```
-
-然后打开 <http://localhost:8000/gallery.html>。
-
----
 
 ## 文件结构
 
 ```
 .
 ├── gallery.html                  # 作品导航首页
-├── index.html                    # 01 余烬环线 · 潮汐夜赛
-├── anime-world.html              # 02 星湖 · 3D 动漫世界
-├── clearwater-landscape.html     # 03 澄湾水岸 · 景观三维演示
-├── 环礁果冻-Atoll-Jelly.html      # 04 环礁果冻 · 材质研究（需 WebGPU）
-├── windmill-vale.html            # 05 风车谷
-├── pelican-3d.html               # 06 鹈鹕环岛骑行
-├── tala/                         # 07 TALA 工程、动画、渲染和脚本
+├── tala/                         # 01 TALA 开卷录音机
+├── ma/                           # 02 MA 潮汐廊
+├── index.html                    # 03 余烬环线 · 潮汐夜赛
+├── anime-world.html              # 04 星湖 · 3D 动漫世界
+├── clearwater-landscape.html     # 05 澄湾水岸 · 景观三维演示
+├── 环礁果冻-Atoll-Jelly.html      # 06 环礁果冻 · 材质研究（需 WebGPU）
+├── windmill-vale.html            # 07 风车谷
+├── pelican-3d.html               # 08 鹈鹕环岛骑行
 ├── screenshots/                  # README 预览图
 ├── README.md
 └── LICENSE
@@ -178,22 +173,21 @@ npx serve .
 
 ## 在线预览
 
-已开启 **GitHub Pages**，直接访问（建议 Chrome / Edge）：
-
-- 作品导航页：https://snsjkswk-afk.github.io/ai-webgl-gallery/gallery.html
-- 01 余烬环线：https://snsjkswk-afk.github.io/ai-webgl-gallery/index.html
-- 02 星湖动漫世界：https://snsjkswk-afk.github.io/ai-webgl-gallery/anime-world.html
-- 03 澄湾水岸：https://snsjkswk-afk.github.io/ai-webgl-gallery/clearwater-landscape.html
-- 04 环礁果冻：https://snsjkswk-afk.github.io/ai-webgl-gallery/%E7%8E%AF%E7%A4%81%E6%9E%9C%E5%86%BB-Atoll-Jelly.html
-- 05 风车谷：https://snsjkswk-afk.github.io/ai-webgl-gallery/windmill-vale.html
-- 06 鹈鹕环岛骑行：https://snsjkswk-afk.github.io/ai-webgl-gallery/pelican-3d.html
-- 07 TALA 开卷录音机：https://snsjkswk-afk.github.io/ai-webgl-gallery/tala/
+- [作品导航](https://snsjkswk-afk.github.io/ai-webgl-gallery/gallery.html)
+- [01 TALA 开卷录音机](https://snsjkswk-afk.github.io/ai-webgl-gallery/tala/)
+- [02 MA 潮汐廊](https://snsjkswk-afk.github.io/ai-webgl-gallery/ma/)
+- [03 余烬环线](https://snsjkswk-afk.github.io/ai-webgl-gallery/index.html)
+- [04 星湖动漫世界](https://snsjkswk-afk.github.io/ai-webgl-gallery/anime-world.html)
+- [05 澄湾水岸](https://snsjkswk-afk.github.io/ai-webgl-gallery/clearwater-landscape.html)
+- [06 环礁果冻](https://snsjkswk-afk.github.io/ai-webgl-gallery/%E7%8E%AF%E7%A4%81%E6%9E%9C%E5%86%BB-Atoll-Jelly.html)
+- [07 风车谷](https://snsjkswk-afk.github.io/ai-webgl-gallery/windmill-vale.html)
+- [08 鹈鹕环岛骑行](https://snsjkswk-afk.github.io/ai-webgl-gallery/pelican-3d.html)
 
 ## 说明
 
-- 所有作品供个人实验和演示，欢迎阅读代码、参考实现思路。
-- 01–03 的预览图由无头 Chrome 的 SwiftShader 软件渲染生成，真实显卡下画质与帧率更好；04 的两张为实机运行截图。
-- 除「澄湾水岸」外均无外部依赖，可离线运行。
+- 01、02 使用 Codex 辅助建模与渲染调优。工程文件保留材质与相机，均可离线打开。
+- 03–05 的预览图由无头 Chrome 的 SwiftShader 软件渲染生成，06 的两张图为实机运行截图。
+- 05 澄湾水岸需要联网加载 three.js，06 环礁果冻需要支持 WebGPU 的浏览器。
 
 ## License
 

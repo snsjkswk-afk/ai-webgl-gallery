@@ -1,0 +1,27 @@
+{
+  "version": "5.3.1",
+  "objects": 568,
+  "meshes": 558,
+  "materials": 14,
+  "cameras": [
+    "01 | Axial",
+    "02 | From the steps"
+  ],
+  "collections": [
+    "01  •  Threshold    月洞",
+    "02  •  Gallery    空廊",
+    "03  •  Still water    水面",
+    "04  •  Equinox    赤日",
+    "05  •  Horizon    远景",
+    "06  •  Light    采光"
+  ],
+  "missing": [],
+  "frames": [
+    1,
+    1
+  ],
+  "resolution": [
+    2048,
+    1152
+  ]
+}
